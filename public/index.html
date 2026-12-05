@@ -151,9 +151,10 @@ function dl(name,data,type){const a=document.createElement('a');a.href=URL.creat
 function csv(){const c=C(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';dl((c.nom||'resultats')+'.csv','\ufeff'+['Catégorie;Épreuve;Classement;Nom;Performance;Points;RP;RC',...blocks(c).flatMap(b=>b.rows.map(r=>[b.g,b.t,r.rk||'',r.n,r.v,r.p??'',r.pr?'RP':'',r.cr?'RC':''].map(q).join(';')))].join('\n'),'text/csv')}
 
 /* ---------- Enregistrements & synchronisation ---------- */
+const cl=x=>x==null?x:JSON.parse(JSON.stringify(x));
 function build(){PFc=null;const o={ath:[],comps:[],ev:[]},cm={},ks=Object.keys(R).filter(k=>!R[k].d).sort();
- for(const k of ks){const [t,...p]=k.split(':'),v=R[k].v;if(t=='a')o.ath.push({id:p[0],...v});else if(t=='v')o.ev.push({id:p[0],...v});else if(t=='c'){const c={id:p[0],...v,ath:[],en:[],ac:{},tm:{}};if(!c.combs&&c.comb)c.combs=[c.comb];delete c.comb;cm[p[0]]=c;o.comps.push(c)}}
- for(const k of ks){const [t,...p]=k.split(':');if(t=='p'&&cm[p[0]]){cm[p[0]].ath.push(p[1]);if(typeof R[k].v=='string')cm[p[0]].ac[p[1]]=R[k].v}else if(t=='e'&&cm[p[0]])cm[p[0]].en.push({a:p[1],e:p[2],...R[k].v});else if(t=='t'&&cm[p[0]])cm[p[0]].tm[p[1]]=R[k].v}
+ for(const k of ks){const [t,...p]=k.split(':'),v=cl(R[k].v);if(t=='a')o.ath.push({id:p[0],...v});else if(t=='v')o.ev.push({id:p[0],...v});else if(t=='c'){const c={id:p[0],...v,ath:[],en:[],ac:{},tm:{}};if(!c.combs&&c.comb)c.combs=[c.comb];delete c.comb;cm[p[0]]=c;o.comps.push(c)}}
+ for(const k of ks){const [t,...p]=k.split(':');if(t=='p'&&cm[p[0]]){cm[p[0]].ath.push(p[1]);if(typeof R[k].v=='string')cm[p[0]].ac[p[1]]=R[k].v}else if(t=='e'&&cm[p[0]])cm[p[0]].en.push({a:p[1],e:p[2],...cl(R[k].v)});else if(t=='t'&&cm[p[0]])cm[p[0]].tm[p[1]]=R[k].v}
  o.comps.forEach(c=>{c.ath=c.ath.filter(a=>o.ath.some(x=>x.id==a));c.en=c.en.filter(x=>c.ath.includes(x.a)&&c.evs.includes(x.e));c.en.sort((x,y)=>c.ath.indexOf(x.a)-c.ath.indexOf(y.a)||c.evs.indexOf(x.e)-c.evs.indexOf(y.e))});return o}
 function flat(){const F={};S.ath.forEach(a=>{const{id,...v}=a;F['a:'+id]=JSON.stringify(v)});S.ev.forEach(e=>{const{id,...v}=e;F['v:'+id]=JSON.stringify(v)});
  S.comps.forEach(c=>{const{id,ath,en,ac,tm,...v}=c;F['c:'+id]=JSON.stringify(v);Object.entries(tm||{}).forEach(([a,t])=>{if(t&&ath.includes(a))F['t:'+id+':'+a]=JSON.stringify(t)});ath.forEach(a=>F['p:'+id+':'+a]=JSON.stringify((ac&&ac[a])||1));en.forEach(x=>{const{a,e,...r}=x;F['e:'+id+':'+a+':'+e]=JSON.stringify(r)})});return F}
@@ -164,12 +165,12 @@ function commit(){PFc=null;if(RO){S=build();return}const F=flat(),n=tnow();let c
  for(const k in R)if(!R[k].d&&!(k in F)){R[k]={t:Math.max(n,R[k].t+1),v:null,d:1,u:1};ch=1}
  persist();if(ch)sched()}
 const sched=()=>{if(CFG){clearTimeout(tm);tm=setTimeout(sync,1200)}};
-async function api(act,body){const r=await fetch('/api/'+act,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('HTTP '+r.status)),{code:r.status});return j}
+async function api(act,body){const r=await fetch('/api/'+act,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),j=await r.json().catch(()=>null);if(!r.ok||j==null)throw Object.assign(new Error((j&&j.error)||('HTTP '+r.status+' – serveur API injoignable ou non déployé')),{code:r.status});return j}
 const cfgSave=()=>{try{CFG?localStorage.setItem('ppcfg',JSON.stringify(CFG)):localStorage.removeItem('ppcfg')}catch(e){}};
 function soft(){const f=/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);if(dlg.open||(f&&location.hash.includes('/saisie')))late=1;else re()}
 async function sync(){if(!CFG||busy)return false;busy=1;let ok=false;
  try{const ch=Object.entries(R).filter(([k,o])=>o.u).map(([k,o])=>({k,t:o.t,v:o.v,d:o.d||0})),
-  j=await api('sync',{club:CFG.id,code:CFG.code,since:CFG.since||0,changes:ch});OFF=j.now-Date.now();
+  j=await api('sync',{club:CFG.id,code:CFG.code,since:CFG.since||0,changes:ch});if(!j||!j.role||typeof j.seq!='number')throw Object.assign(new Error('réponse invalide : l’API du serveur n’est pas déployée sur ce site'),{code:502});OFF=j.now-Date.now();
   ch.forEach(c=>{if(R[c.k]&&R[c.k].t==c.t)delete R[c.k].u});let diff=0;
   for(const k in j.recs){const o=R[k],n=j.recs[k];if(o&&o.u&&o.t>n.t)continue;if(!o||o.t!=n.t||(o.d||0)!=n.d)diff=1;R[k]={t:n.t,v:n.v,d:n.d||0}}
   CFG={...CFG,since:j.seq,role:j.role,name:j.name,codes:j.codes,last:Date.now()};RO=j.role=='view';cfgSave();persist();st='Synchronisé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});ok=true;

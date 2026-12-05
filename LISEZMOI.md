@@ -38,3 +38,9 @@ Les données d'un club sont stockées chez l'hébergeur et dans le navigateur de
 1. Sur l'ancienne adresse : onglet **Club → Sauvegarde → Exporter**.
 2. Sur la nouvelle adresse : **Club → Sauvegarde → Importer**, puis **Créer le club**.
 3. Invitez les autres membres avec les nouveaux codes (les anciens codes ne fonctionnent pas sur la nouvelle adresse).
+
+## Fichiers d'exemple (dossier `exemples/`)
+
+- `exemple-athletes.csv` : import de la liste des athlètes (Club → Importer → Athlètes).
+- `exemple-competitions.csv` : import de compétitions, y compris des épreuves combinées (Club → Importer → Compétitions).
+- `exemple-engagements.csv` et `exemple-engagements.txt` : engagements de 20 athlètes, en CSV ou au format texte d'une liste d'engagés (compétition → Préparation → Importer des engagements).

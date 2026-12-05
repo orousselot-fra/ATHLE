@@ -1,7 +1,7 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#25562a"><link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><title>Piste & Podium</title>
+<link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Piste & Podium</title>
 <style>
 :root{--bg:#edf3ee;--c:#fff;--t:#14231a;--m:#5b6e60;--p:#25562a;--btn:#25562a;--p2:#3a7a4e;--l:#d3dfd5;--soft:#e2eee5;--g:#f6d661;--s:#d5dae3;--b:#e3b184;--r:20px 5px 20px 5px}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1911;--c:#16271b;--t:#ebf4ed;--m:#9db5a3;--p:#1b4526;--btn:#3f8a5c;--p2:#5fb67a;--l:#264130;--soft:#1e3626;--g:#7a6a14;--s:#4a5568;--b:#6b4423}}
@@ -151,7 +151,7 @@ function dl(name,data,type){const a=document.createElement('a');a.href=URL.creat
 function csv(){const c=C(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';dl((c.nom||'resultats')+'.csv','\ufeff'+['Catégorie;Épreuve;Classement;Nom;Performance;Points;RP;RC',...blocks(c).flatMap(b=>b.rows.map(r=>[b.g,b.t,r.rk||'',r.n,r.v,r.p??'',r.pr?'RP':'',r.cr?'RC':''].map(q).join(';')))].join('\n'),'text/csv')}
 
 /* ---------- Enregistrements & synchronisation ---------- */
-const cl=x=>x==null?x:JSON.parse(JSON.stringify(x));
+function cl(x){return x==null?x:JSON.parse(JSON.stringify(x))}
 function build(){PFc=null;const o={ath:[],comps:[],ev:[]},cm={},ks=Object.keys(R).filter(k=>!R[k].d).sort();
  for(const k of ks){const [t,...p]=k.split(':'),v=cl(R[k].v);if(t=='a')o.ath.push({id:p[0],...v});else if(t=='v')o.ev.push({id:p[0],...v});else if(t=='c'){const c={id:p[0],...v,ath:[],en:[],ac:{},tm:{}};if(!c.combs&&c.comb)c.combs=[c.comb];delete c.comb;cm[p[0]]=c;o.comps.push(c)}}
  for(const k of ks){const [t,...p]=k.split(':');if(t=='p'&&cm[p[0]]){cm[p[0]].ath.push(p[1]);if(typeof R[k].v=='string')cm[p[0]].ac[p[1]]=R[k].v}else if(t=='e'&&cm[p[0]])cm[p[0]].en.push({a:p[1],e:p[2],...cl(R[k].v)});else if(t=='t'&&cm[p[0]])cm[p[0]].tm[p[1]]=R[k].v}

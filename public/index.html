@@ -151,10 +151,10 @@ function dl(name,data,type){const a=document.createElement('a');a.href=URL.creat
 function csv(){const c=C(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';dl((c.nom||'resultats')+'.csv','\ufeff'+['Catégorie;Épreuve;Classement;Nom;Performance;Points;RP;RC',...blocks(c).flatMap(b=>b.rows.map(r=>[b.g,b.t,r.rk||'',r.n,r.v,r.p??'',r.pr?'RP':'',r.cr?'RC':''].map(q).join(';')))].join('\n'),'text/csv')}
 
 /* ---------- Enregistrements & synchronisation ---------- */
-function cl(x){return x==null?x:JSON.parse(JSON.stringify(x))}
+function dcl(x){return x==null?x:JSON.parse(JSON.stringify(x))}
 function build(){PFc=null;const o={ath:[],comps:[],ev:[]},cm={},ks=Object.keys(R).filter(k=>!R[k].d).sort();
- for(const k of ks){const [t,...p]=k.split(':'),v=cl(R[k].v);if(t=='a')o.ath.push({id:p[0],...v});else if(t=='v')o.ev.push({id:p[0],...v});else if(t=='c'){const c={id:p[0],...v,ath:[],en:[],ac:{},tm:{}};if(!c.combs&&c.comb)c.combs=[c.comb];delete c.comb;cm[p[0]]=c;o.comps.push(c)}}
- for(const k of ks){const [t,...p]=k.split(':');if(t=='p'&&cm[p[0]]){cm[p[0]].ath.push(p[1]);if(typeof R[k].v=='string')cm[p[0]].ac[p[1]]=R[k].v}else if(t=='e'&&cm[p[0]])cm[p[0]].en.push({a:p[1],e:p[2],...cl(R[k].v)});else if(t=='t'&&cm[p[0]])cm[p[0]].tm[p[1]]=R[k].v}
+ for(const k of ks){const [t,...p]=k.split(':'),v=dcl(R[k].v);if(t=='a')o.ath.push({id:p[0],...v});else if(t=='v')o.ev.push({id:p[0],...v});else if(t=='c'){const c={id:p[0],...v,ath:[],en:[],ac:{},tm:{}};if(!c.combs&&c.comb)c.combs=[c.comb];delete c.comb;cm[p[0]]=c;o.comps.push(c)}}
+ for(const k of ks){const [t,...p]=k.split(':');if(t=='p'&&cm[p[0]]){cm[p[0]].ath.push(p[1]);if(typeof R[k].v=='string')cm[p[0]].ac[p[1]]=R[k].v}else if(t=='e'&&cm[p[0]])cm[p[0]].en.push({a:p[1],e:p[2],...dcl(R[k].v)});else if(t=='t'&&cm[p[0]])cm[p[0]].tm[p[1]]=R[k].v}
  o.comps.forEach(c=>{c.ath=c.ath.filter(a=>o.ath.some(x=>x.id==a));c.en=c.en.filter(x=>c.ath.includes(x.a)&&c.evs.includes(x.e));c.en.sort((x,y)=>c.ath.indexOf(x.a)-c.ath.indexOf(y.a)||c.evs.indexOf(x.e)-c.evs.indexOf(y.e))});return o}
 function flat(){const F={};S.ath.forEach(a=>{const{id,...v}=a;F['a:'+id]=JSON.stringify(v)});S.ev.forEach(e=>{const{id,...v}=e;F['v:'+id]=JSON.stringify(v)});
  S.comps.forEach(c=>{const{id,ath,en,ac,tm,...v}=c;F['c:'+id]=JSON.stringify(v);Object.entries(tm||{}).forEach(([a,t])=>{if(t&&ath.includes(a))F['t:'+id+':'+a]=JSON.stringify(t)});ath.forEach(a=>F['p:'+id+':'+a]=JSON.stringify((ac&&ac[a])||1));en.forEach(x=>{const{a,e,...r}=x;F['e:'+id+':'+a+':'+e]=JSON.stringify(r)})});return F}

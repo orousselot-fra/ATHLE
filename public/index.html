@@ -41,6 +41,7 @@ details.sec{border:0;margin:0}.sec>summary{list-style:none;display:flex;justify-
 .auto{display:inline-block;font-size:12px;font-weight:700;color:var(--btn);background:var(--soft);border-radius:10px;padding:3px 8px}.tms{display:flex;align-items:center;gap:10px;margin-top:8px}.tms span{font-size:14px;font-weight:700;color:var(--m)}.tms select{width:auto;flex:1}
 .chd{font:800 60px/1.1 ui-monospace,Menlo,monospace;text-align:center;margin:12px 0;color:var(--btn)}.chrow{display:flex;gap:6px;margin-top:8px}.chr{flex:1;display:flex;justify-content:space-between;align-items:center;min-height:56px;text-align:left}.chr.done{background:var(--soft)}.chr b{font-size:20px}.qr{max-width:240px;margin:12px auto;background:#fff;padding:8px;border-radius:12px}
 .pbanner{display:none}
+tr.chk td:first-child{box-shadow:inset 3px 0 0 #ff7a1a}tr.hasd td{border-bottom:0}tr.cmpd td{padding:0 5px 9px;line-height:1.35}tr.cmpd small{font-size:12px}
 small a{color:var(--btn)}.ro .fab,.ro .ctl button,.ro .imp{display:none}textarea{resize:vertical}
 @media print{.pbanner{display:flex;align-items:center;gap:12px;margin:0 0 10px;font-size:18px}.pbanner img{width:56px;height:56px}.card{break-inside:avoid}.mini{display:none}nav,.tabs,.top,header button,.fab{display:none}header{position:static;background:#fff;color:#000;box-shadow:none}.hb h1{color:#000}.lg{display:none}body{padding:0;background:#fff;color:#000}tr.m1,tr.m2,tr.m3{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><main id="app"></main><dialog id="dlg"></dialog>
@@ -48,7 +49,9 @@ small a{color:var(--btn)}.ro .fab,.ro .ctl button,.ro .imp{display:none}textarea
 <script src="epreuves.js"></script>
 <script src="qr.js"></script>
 <script src="features.js"></script>
+<script src="records.js"></script>
 <script>
+(window.PPV=window.PPV||{}).index='2026-12-06.1';
 let R={},CFG=null,OFF=0,busy=0,tm=0,late=0,st='';
 try{R=JSON.parse(localStorage.getItem('pp2'))||{}}catch(e){}try{CFG=JSON.parse(localStorage.getItem('ppcfg'))}catch(e){}
 let RO=CFG?.role=='view',S=build();
@@ -66,9 +69,10 @@ const sec=(k,l,n,inner)=>`<details class=sec ${FOLD[k]?'':'open'} data-k="${esc(
  CATN={PO:'Poussins',BE:'Benjamins',MI:'Minimes',CA:'Cadets',JU:'Juniors',ES:'Espoirs',SE:'Seniors',VE:'Vétérans'},CB=c=>c.combs||(c.comb?[c.comb]:[]),today=()=>new Date().toLocaleDateString('sv');
 const GL=a=>a.cat+' '+(a.sexe=='F'?'Filles':'Garçons');
 const grouped=l=>{const g={};l.forEach(a=>(g[CATS.indexOf(a.cat)*2+(a.sexe=='F'?0:1)]??=[]).push(a));return Object.keys(g).sort((x,y)=>x-y).map(k=>[GL(g[k][0]),g[k].sort(byName)])};
-const fmt=(e,v)=>v==null?'':e.t=='t'?(v>=360000?Math.floor(v/360000)+':'+String(Math.floor(v%360000/6000)).padStart(2,'0')+':'+((v%6000)/100).toFixed(2).padStart(5,'0'):v>=6000?Math.floor(v/6000)+"'"+((v%6000)/100).toFixed(2).padStart(5,'0'):(v/100).toFixed(2)):(v/100).toFixed(2)+' m';
+const fmt=(e,v)=>v==null?'':e.t=='p'?v+' pts':e.t=='t'?(v>=360000?Math.floor(v/360000)+':'+String(Math.floor(v%360000/6000)).padStart(2,'0')+':'+((v%6000)/100).toFixed(2).padStart(5,'0'):v>=6000?Math.floor(v/6000)+"'"+((v%6000)/100).toFixed(2).padStart(5,'0'):(v/100).toFixed(2)):(v/100).toFixed(2)+' m';
 const fin=(e,v)=>fmt(e,v).replace(' m','');
 function parse(e,s){s=String(s).trim().replace(',','.');if(!s)return null;
+ if(e.t=='p'){const x=parseInt(s,10);return x>=0?x:NaN}
  if(/^\d+$/.test(s)){const n=+s;return e.t=='t'?Math.floor(n/10000)*6000+(Math.floor(n/100)%100)*100+n%100:n}
  if(e.t!='t'){const x=parseFloat(s);return x>0?Math.round(x*100):NaN}
  if((s.match(/:/g)||[]).length==2){const [a,b,c]=s.split(':');return Math.round((+a*3600+ +b*60+ +c)*100)}
@@ -92,7 +96,7 @@ function saveAth(id){if(!fn.value.trim())return fn.focus();const d={nom:fn.value
 function delAth(id){if(!confirm('Supprimer cet athlète et ses résultats ?'))return;S.ath=S.ath.filter(a=>a.id!=id);S.comps.forEach(c=>{c.ath=c.ath.filter(x=>x!=id);c.en=c.en.filter(x=>x.a!=id)});save();dlg.close();render()}
 
 /* ---------- Compétitions ---------- */
-const goComp=c=>`location.hash='#/comp/${c.id}/${c.date<today()?'res':'prep'}'`;
+const goComp=c=>`location.hash='#/comp/${c.id}/saisie'`;
 function vComps(){const t=today(),row=c=>`<div class=row onclick="${goComp(c)}"><div><b>${c.lock?'🔒 ':''}${esc(c.nom||c.lieu||'Compétition')}</b><small>${dt(c.date)} · ${esc(c.lieu)}</small></div><small style="text-align:right">${c.type}<br>${esc(fl(c))}</small></div>`,
  up=S.comps.filter(c=>c.date>=t).sort((a,b)=>a.date.localeCompare(b.date)),pa=S.comps.filter(c=>c.date<t).sort((a,b)=>b.date.localeCompare(a.date));
  return head('Compétitions',`<button class=fab onclick="compForm()">＋</button>`)+(S.comps.length?(up.length?sec('comps|up','À venir',up.length,up.map(row).join('')):'')+(pa.length?sec('comps|past','Passées',pa.length,pa.map(row).join('')):''):empty('Créez une compétition avec le bouton ＋.'))}
@@ -120,17 +124,18 @@ function vPrep(c){const cb=c.fmt=='Combinées',cs=c.cats||[];if(!c.evs.length)re
  return engBar(c)+(cb?`<div class=card><b>${esc(fl(c))}</b></div>`:'')+(cs.length?`<small style="margin:4px 4px 0">Catégories : ${cs.map(k=>CATN[k]).join(', ')}</small>`:'')+foldBar()+grouped(AL).map(([l,L])=>sec('prep|'+l,l,L.filter(a=>c.ath.includes(a.id)).length+'/'+L.length,L.map(a=>{const on=c.ath.includes(a.id);
   const opt=!on?'':cb?`<div class=chips>${CB(c).filter(k=>COMB[k].s==a.sexe).map(k=>`<label class=chip><input type=radio name="cb${a.id}" ${c.ac&&c.ac[a.id]==k?'checked':''} onchange="togComb('${a.id}','${k}')"><span>${COMB[k].n}</span></label>`).join('')}</div>`:`<div class=chips>${c.evs.map(e=>`<label class=chip><input type=checkbox ${c.en.some(x=>x.a==a.id&&x.e==e)?'checked':''} onchange="togEv('${a.id}','${e}')"><span>${esc(ev(e).n)}</span></label>`).join('')}</div>`;
   return `<div class=card><label class=ck><input type=checkbox ${on?'checked':''} onchange="togAth('${a.id}')"><b>${esc(nm(a))}</b></label>${opt}${on?teamSel(c,a):''}</div>`}).join(''))).join('')}
-function togAth(a){const c=C();if(c.lock)return;if(c.ath.includes(a)){c.ath=c.ath.filter(x=>x!=a);c.en=c.en.filter(x=>x.a!=a);if(c.ac)delete c.ac[a]}else{c.ath.push(a);if(c.fmt=='Combinées')fillComb(c)}save();re()}
+function togAth(a){const c=C();if(c.lock)return;if(c.ath.includes(a)){c.ath=c.ath.filter(x=>x!=a);c.en=c.en.filter(x=>x.a!=a);if(c.ac)delete c.ac[a];if(c.tr)delete c.tr[a]}else{c.ath.push(a);if(c.fmt=='Combinées')fillComb(c)}save();re()}
 function togComb(a,k){const c=C();if(c.lock)return;setComb(c,a,k);save();re()}
 function togEv(a,e){const c=C();if(c.lock)return;const i=c.en.findIndex(x=>x.a==a&&x.e==e);if(i>=0)c.en.splice(i,1);else c.en.push({a,e,r:[{l:ev(e).t=='t'?LB[0]:'Perf.',v:null}],rk:null,pr:0,cr:0});save()}
 
 /* ---------- Saisie ---------- */
-function vSaisie(c){const L=S.ath.filter(a=>c.ath.includes(a.id));if(!L.length)return empty('Sélectionnez des athlètes dans l’onglet Préparation.');const tri=c.fmt!='Individuel';
+function vSaisie(c){const L=S.ath.filter(a=>c.ath.includes(a.id));if(!L.length)return empty(`Aucun athlète engagé.<br><a href="#/comp/${c.id}/prep">Ouvrir la préparation</a>`);const tri=c.fmt!='Individuel';
  return `<div class=top>${chBtn(c)}</div>`+foldBar()+grouped(L).map(([l,G])=>sec('saisie|'+l,l,G.length,G.map(a=>{let tot=0;const R=c.en.filter(en=>en.a==a.id).map(en=>{const e=ev(en.e),p=tri?ptsC(c,a,e,best(e,en)):null;tot+=p||0;
   return `<div class=ev><div class=eh><b>${esc(e.n)}</b>${p!=null?`<span class=pt>${p} pts</span>`:''}</div>`+en.r.map((r,j)=>`<div class=rr><span>${esc(r.l)}</span><input inputmode=decimal value="${esc(fin(e,r.v))}" placeholder="${e.t=='t'?'755 = 7.55 · 25924 = 2\'59.24':'452 = 4.52 m'}" onchange="setRes('${en.a}','${en.e}',${j},this)"></div>`).join('')+
   `<div class=ctl><input type=number inputmode=numeric min=1 placeholder="Clt" value="${en.rk||''}" onchange="setRk('${en.a}','${en.e}',this.value)"><button class="ic ${en.pr?'on':''}" onclick="flag('${en.a}','${en.e}','pr')">⭐ RP</button><button class="ic ${en.cr?'on':''}" onclick="flag('${en.a}','${en.e}','cr')">🏆 RC</button>${autoBadge(en)}${e.t=='t'?`<button onclick="addRes('${en.a}','${en.e}')">＋ Finale</button>${en.r.length>1?`<button onclick="delRes('${en.a}','${en.e}')">−</button>`:''}`:''}</div></div>`}).join('');
-  return `<div class=card><div class=eh><b>${esc(nm(a))}${c.fmt=='Combinées'&&c.ac&&c.ac[a.id]?`<small>${esc(COMB[c.ac[a.id]].n)}</small>`:''}</b>${tri?`<span class=tot>Total ${tot} pts</span>`:''}</div>${R||'<small>Aucune épreuve choisie</small>'}</div>`}).join(''))).join('')}
+  return `<div class=card><div class=eh><b>${esc(nm(a))}${c.fmt=='Combinées'&&c.ac&&c.ac[a.id]?`<small>${esc(COMB[c.ac[a.id]].n)}</small>`:''}</b>${tri?`<span class=tot>Total ${tot} pts</span>`:''}</div>${tri?`<div class=ctl><span class=m>${c.fmt=='Combinées'?'Classement général (combiné)':'Classement général (triathlon)'}</span><input type=number inputmode=numeric min=1 placeholder="Clt" value="${(c.tr&&c.tr[a.id])||''}" onchange="setTr('${a.id}',this.value)"></div>`:''}${R||'<small>Aucune épreuve choisie</small>'}</div>`}).join(''))).join('')}
 const EN=(a,e)=>C().en.find(x=>x.a==a&&x.e==e);
+function setTr(a,v){const c=C();if(c.lock)return;c.tr=c.tr||{};if(+v>0)c.tr[a]=+v;else delete c.tr[a];save();re()}
 function setRes(a,e,j,el){const en=EN(a,e),v=parse(ev(en.e),el.value);if(Number.isNaN(v)){el.style.borderColor='red';return alert('Format non reconnu. Exemples : 755 (7.55 s) · 25924 (2\'59.24) · 452 (4.52 m)')}if(!en)return;en.r[j].v=v;save();re()}
 const setRk=(a,e,v)=>{const en=EN(a,e);if(en){en.rk=+v>0?+v:null;save()}},flag=(a,e,k)=>{const en=EN(a,e);if(en){en[k]=en[k]?0:1;save();re()}},
  addRes=(a,e)=>{const r=EN(a,e)?.r;if(r){r.push({l:LB[r.length]||'Finale',v:null});save();re()}},delRes=(a,e)=>{const r=EN(a,e)?.r;if(r){r.pop();save();re()}};
@@ -141,7 +146,7 @@ function blocks(c){pf();const R=c.en.map(en=>{const a=A(en.a),e=ev(en.e),b=best(
  const proc=(g,L,ids,tt)=>{ids.forEach(id=>{const rs=R.filter(x=>x.e.id==id&&L.includes(x.a));if(!rs.length)return;
    rs.sort((x,y)=>(x.en.rk||99)-(y.en.rk||99)||(x.b==null)-(y.b==null)||(x.e.t=='t'?x.b-y.b:y.b-x.b));
    out.push({g,t:rs[0].e.n,rows:rs.map(x=>({rk:x.en.rk,n:nm(x.a),v:fmt(x.e,x.b),d:x.en.r.length>1?x.en.r.filter(z=>z.v).map(z=>z.l+' '+fmt(x.e,z.v)).join(' · '):'',p:x.p,pr:x.en.pr||(PFm.get(x.en)||{}).apr,cr:x.en.cr||(PFm.get(x.en)||{}).acr}))})});
-  if(tri){const T=L.map(a=>({a,s:R.filter(x=>x.a==a).reduce((s,x)=>s+(x.p||0),0)})).sort((x,y)=>y.s-x.s);out.push({g,t:tt+' – total des points',rows:T.map((x,i)=>({rk:i+1,n:nm(x.a),v:x.s+' pts',d:'',p:null}))})}};
+  if(tri){const T=L.map(a=>({a,s:R.filter(x=>x.a==a).reduce((s,x)=>s+(x.p||0),0),k:(c.tr&&c.tr[a.id])||0})).sort((x,y)=>(x.k||1e9)-(y.k||1e9)||y.s-x.s);out.push({g,t:tt+' – total des points',rows:T.map(x=>({rk:x.k||null,n:nm(x.a),v:x.s+' pts',d:'',p:null}))})}};
  grouped(R.map(x=>x.a).filter((a,i,s)=>s.indexOf(a)==i)).forEach(([g,L])=>{if(cb)CB(c).forEach(k=>{const s=L.filter(a=>((c.ac&&c.ac[a.id])||dflt(c,a))==k);if(s.length)proc(g+' · '+COMB[k].n,s,COMB[k].evs,COMB[k].n)});else proc(g,L,c.evs,'Triathlon')});const tb=teamBlock(c);if(tb)out.push(tb);return out}
 function vRes(c){const B=blocks(c);if(!B.length)return empty('Saisissez des performances ou classements pour voir les résultats.');const gs=[];B.forEach(b=>{let x=gs.find(y=>y[0]==b.g);if(!x)gs.push(x=[b.g,[]]);x[1].push(b)});LASTB=B;LASTGS=gs;
  return `<div class=pbanner><img src=logo.png alt=""><div><b>${esc(c.nom||'Résultats')}</b><br>${dt(c.date)} · ${esc(c.lieu)}</div></div><div class=top><button class=pri onclick="share()">Partager</button><button onclick="pubOpen()">🔗 En ligne</button><button onclick="csv()">CSV</button><button onclick="print()">PDF</button></div>`+foldBar()+gs.map(([g,L],gi)=>sec('res|'+g,g,L.length+' tableaux',`<div class=top><button onclick="imgG(${gi})">📷 Image du groupe</button></div>`+L.map(b=>`<div class=card><h3>${esc(b.t)}<button class=mini onclick="imgB(${B.indexOf(b)})" aria-label="Image">📷</button></h3><table>${b.rows.map(r=>`<tr class="${r.rk>0&&r.rk<4?'m'+r.rk:''}"><td class=rk>${medal(r.rk)||r.rk||'–'}</td><td>${esc(r.n)}${r.d?`<small>${esc(r.d)}</small>`:''}</td><td>${esc(r.v)}</td>${r.p!=null?`<td>${r.p} p</td>`:''}<td>${r.pr?'⭐':''}${r.cr?'🏆':''}</td></tr>`).join('')}</table></div>`).join(''))).join('')}
@@ -152,12 +157,12 @@ function csv(){const c=C(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';dl((c.nom||
 
 /* ---------- Enregistrements & synchronisation ---------- */
 function dcl(x){return x==null?x:JSON.parse(JSON.stringify(x))}
-function build(){PFc=null;const o={ath:[],comps:[],ev:[]},cm={},ks=Object.keys(R).filter(k=>!R[k].d).sort();
- for(const k of ks){const [t,...p]=k.split(':'),v=dcl(R[k].v);if(t=='a')o.ath.push({id:p[0],...v});else if(t=='v')o.ev.push({id:p[0],...v});else if(t=='c'){const c={id:p[0],...v,ath:[],en:[],ac:{},tm:{}};if(!c.combs&&c.comb)c.combs=[c.comb];delete c.comb;cm[p[0]]=c;o.comps.push(c)}}
- for(const k of ks){const [t,...p]=k.split(':');if(t=='p'&&cm[p[0]]){cm[p[0]].ath.push(p[1]);if(typeof R[k].v=='string')cm[p[0]].ac[p[1]]=R[k].v}else if(t=='e'&&cm[p[0]])cm[p[0]].en.push({a:p[1],e:p[2],...dcl(R[k].v)});else if(t=='t'&&cm[p[0]])cm[p[0]].tm[p[1]]=R[k].v}
+function build(){PFc=null;const o={ath:[],comps:[],ev:[],rec:[]},cm={},ks=Object.keys(R).filter(k=>!R[k].d).sort();
+ for(const k of ks){const [t,...p]=k.split(':'),v=dcl(R[k].v);if(t=='a')o.ath.push({id:p[0],...v});else if(t=='v')o.ev.push({id:p[0],...v});else if(t=='q')o.rec.push({id:p[0],...v});else if(t=='c'){const c={id:p[0],...v,ath:[],en:[],ac:{},tm:{},tr:{}};if(!c.combs&&c.comb)c.combs=[c.comb];delete c.comb;cm[p[0]]=c;o.comps.push(c)}}
+ for(const k of ks){const [t,...p]=k.split(':');if(t=='p'&&cm[p[0]]){cm[p[0]].ath.push(p[1]);if(typeof R[k].v=='string')cm[p[0]].ac[p[1]]=R[k].v}else if(t=='e'&&cm[p[0]])cm[p[0]].en.push({a:p[1],e:p[2],...dcl(R[k].v)});else if(t=='t'&&cm[p[0]])cm[p[0]].tm[p[1]]=R[k].v;else if(t=='k'&&cm[p[0]])cm[p[0]].tr[p[1]]=R[k].v}
  o.comps.forEach(c=>{c.ath=c.ath.filter(a=>o.ath.some(x=>x.id==a));c.en=c.en.filter(x=>c.ath.includes(x.a)&&c.evs.includes(x.e));c.en.sort((x,y)=>c.ath.indexOf(x.a)-c.ath.indexOf(y.a)||c.evs.indexOf(x.e)-c.evs.indexOf(y.e))});return o}
-function flat(){const F={};S.ath.forEach(a=>{const{id,...v}=a;F['a:'+id]=JSON.stringify(v)});S.ev.forEach(e=>{const{id,...v}=e;F['v:'+id]=JSON.stringify(v)});
- S.comps.forEach(c=>{const{id,ath,en,ac,tm,...v}=c;F['c:'+id]=JSON.stringify(v);Object.entries(tm||{}).forEach(([a,t])=>{if(t&&ath.includes(a))F['t:'+id+':'+a]=JSON.stringify(t)});ath.forEach(a=>F['p:'+id+':'+a]=JSON.stringify((ac&&ac[a])||1));en.forEach(x=>{const{a,e,...r}=x;F['e:'+id+':'+a+':'+e]=JSON.stringify(r)})});return F}
+function flat(){const F={};S.ath.forEach(a=>{const{id,...v}=a;F['a:'+id]=JSON.stringify(v)});S.ev.forEach(e=>{const{id,...v}=e;F['v:'+id]=JSON.stringify(v)});(S.rec||[]).forEach(r=>{const{id,...v}=r;F['q:'+id]=JSON.stringify(v)});
+ S.comps.forEach(c=>{const{id,ath,en,ac,tm,tr,...v}=c;F['c:'+id]=JSON.stringify(v);Object.entries(tr||{}).forEach(([a,k])=>{if(k>0&&ath.includes(a))F['k:'+id+':'+a]=JSON.stringify(k)});Object.entries(tm||{}).forEach(([a,t])=>{if(t&&ath.includes(a))F['t:'+id+':'+a]=JSON.stringify(t)});ath.forEach(a=>F['p:'+id+':'+a]=JSON.stringify((ac&&ac[a])||1));en.forEach(x=>{const{a,e,...r}=x;F['e:'+id+':'+a+':'+e]=JSON.stringify(r)})});return F}
 const tnow=()=>Date.now()+OFF;
 function persist(){try{localStorage.setItem('pp2',JSON.stringify(R))}catch(e){alert('Stockage plein ou indisponible')}}
 function commit(){PFc=null;if(RO){S=build();return}const F=flat(),n=tnow();let ch=0;
@@ -191,13 +196,15 @@ async function joinClub(code){const m=String(code||jc.value).trim().toLowerCase(
 function leave(){if(!confirm('Quitter le club ? Une copie reste sur cet appareil.'))return;Object.values(R).forEach(o=>delete o.u);CFG=null;RO=false;cfgSave();persist();render()}
 function inv(k){const c=CFG.id+'.'+CFG.codes[k],url=location.origin+'/#join='+c,t=`Rejoins le club ${CFG.name} sur Piste & Podium (${k=='edit'?'saisie':'lecture seule'}) : ${url}\nCode : ${c}`;
  navigator.share?navigator.share({title:'Piste & Podium',text:t}).catch(()=>{}):navigator.clipboard.writeText(t).then(()=>alert('Invitation copiée :\n'+t))}
+function verCard(){const v=window.PPV||{},keys=['index','epreuves','features','records'],ver=keys.map(k=>v[k]||'ancienne version'),ok=ver.every(x=>x==v.index);
+ return `<div class=card><h3>Version</h3><small>${ok?'Application '+v.index+' – tous les fichiers sont à jour.':'⚠ Fichiers de versions différentes : '+keys.map((k,i)=>k+' '+ver[i]).join(' · ')+'. Redéployez tous les fichiers du dossier public, puis fermez et rouvrez l’application.'}</small></div>`}
 function vSet(){const n=Object.values(R).filter(o=>o.u).length;
  return head('Club')+(CFG?`<div class=card><h3>${esc(CFG.name||'Club')}</h3><small>${RO?'Lecture seule':'Saisie autorisée'} · ${esc(st||'connexion…')}${n?' · '+n+' modification(s) en attente':''}</small><div class=top><button class=pri onclick="sync()">Synchroniser</button><button onclick="leave()">Quitter le club</button></div>${CFG.codes?`<p class=m>Inviter un membre</p>${[['edit','Saisie (peut modifier)'],['view','Lecture seule']].map(([k,l])=>`<div class=row onclick="inv('${k}')"><span>${l}</span><span style="color:var(--m)">Partager</span></div>`).join('')}`:''}</div>`
  :`<div class=card><h3>Partager avec votre club</h3><small>Plusieurs personnes voient et saisissent en même temps, chacune depuis son téléphone.</small><label>Nom du club<input id=cn2></label><button class=pri onclick="mkClub()">Créer le club</button><label>Ou rejoindre avec un code d’invitation<input id=jc placeholder="abcdef.1234567890"></label><button onclick="joinClub()">Rejoindre</button></div>`)
- +`<div class=card><h3>Importer</h3><small>Fichier CSV (Excel : Enregistrer sous → CSV) ou texte collé.</small><div class=top><button class=imp onclick="impForm('ath')">Athlètes</button><button class=imp onclick="impForm('comp')">Compétitions</button></div></div>
+ +verCard()+`<div class=card><h3>Importer</h3><small>Fichier CSV (Excel : Enregistrer sous → CSV) ou texte collé.</small><div class=top><button class=imp onclick="impForm('ath')">Athlètes</button><button class=imp onclick="impForm('comp')">Compétitions</button></div></div>
  <div class=card><h3>Sauvegarde</h3><small>Copie complète au format JSON.</small><div class=top><button onclick="dl('sauvegarde-piste-podium.json',JSON.stringify(S),'application/json')">Exporter</button><button class=imp onclick="imp.click()">Importer</button><input id=imp type=file accept=.json hidden onchange="impF(this.files[0])"></div></div>
- <div class=card><button class="del imp" onclick="if(confirm('Tout effacer'+(CFG?' (pour tout le club)':'')+' ?')){S={ath:[],comps:[],ev:[]};save();render()}">Tout effacer</button></div>`}
-function impF(f){if(RO)return;f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!d.ath||!d.comps)throw 0;S=d;save();render();alert('Sauvegarde importée')}catch(e){alert('Fichier invalide')}})}
+ <div class=card><button class="del imp" onclick="if(confirm('Tout effacer'+(CFG?' (pour tout le club)':'')+' ?')){S={ath:[],comps:[],ev:[],rec:S.rec||[]};save();render()}">Tout effacer</button><small>Les records du club sont conservés.</small></div>`}
+function impF(f){if(RO)return;f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!d.ath||!d.comps)throw 0;d.rec=d.rec||S.rec||[];S=d;save();render();alert('Sauvegarde importée')}catch(e){alert('Fichier invalide')}})}
 
 /* ---------- Import CSV ---------- */
 const nz=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -224,11 +231,11 @@ function doImp(k){const rows=csvp(it.value);if(!rows.length)return alert('Rien �
    const t=nz(g(r,cT)),f=nz(g(r,cF)),cks=f.split(/[|+]/).map(combOf).filter(Boolean);S.comps.push({id:uid(),nom:g(r,cM),date,lieu,type:/^s/.test(t)?'Salle':/^c/.test(t)?'Cross':'Piste',fmt:cks.length?'Combinées':/^tri/.test(f)?'Triathlon':'Individuel',...(cks.length?{combs:cks}:{}),cats:[...new Set(g(r,cK).split(/[|,]/).map(catOf).filter(Boolean))],evs:cks.length?[...new Set(cks.flatMap(k=>COMB[k].evs))]:[...new Set(g(r,cE).split(/[|,]/).map(evId).filter(Boolean))],ath:[],en:[],ac:{}});n++})}
  save();dlg.close();render();alert(`${n} importé(s)`+(dup?`, ${dup} déjà présent(s)`:'')+(bad.length?`, ${bad.length} ligne(s) ignorée(s) (n° ${bad.slice(0,8).join(', ')}${bad.length>8?'…':''})`:''))}
 
-function render(){const [,v='comps',id,tab='prep']=location.hash.slice(1).split('/'),c=S.comps.find(c=>c.id==id);
- const h=v=='ath'?vAth():v=='set'?vSet():v=='fiche'?vFiche(id):v=='rec'?vRec(id||'rec'):v=='comp'&&c?vComp(c,tab):vComps(),k=v=='comp'?'comps':v=='fiche'?'ath':v;
+function render(){const [,v='comps',id,tab='saisie']=location.hash.slice(1).split('/'),c=S.comps.find(c=>c.id==id);
+ const h=v=='ath'?vAth():v=='set'?vSet():v=='fiche'?vFiche(id):v=='rec'?vRec(id||'club'):v=='comp'&&c?vComp(c,tab):vComps(),k=v=='comp'?'comps':v=='fiche'?'ath':v;
  $('app').innerHTML=h+`<nav>${[['ath','👥','Athlètes'],['comps','🏁','Compét.'],['rec','🏆','Records'],['set','☁️','Club']].map(([a,i,t])=>`<a href="#/${a}" class="${k==a?'on':''}"><b>${i}</b>${t}</a>`).join('')}</nav>`;const lk=v=='comp'&&c&&c.lock;document.body.classList.toggle('ro',RO||!!lk);if((RO&&v!='set')||lk)document.querySelectorAll('#app input,#app select').forEach(x=>x.disabled=true)}
 addEventListener('hashchange',()=>{if(!location.hash.startsWith('#join='))render();scrollTo(0,0)});
-if(!Object.keys(R).length){try{const o=JSON.parse(localStorage.getItem('pp'));if(o&&o.ath){S=o;commit()}}catch(e){}}
+if(!Object.keys(R).length){try{const o=JSON.parse(localStorage.getItem('pp'));if(o&&o.ath){o.rec=o.rec||[];S=o;commit()}}catch(e){}}
 render();if(CFG)sync();
 if(location.hash.startsWith('#join=')){const c=location.hash.slice(6);history.replaceState(null,'','#/set');render();setTimeout(()=>confirm('Rejoindre ce club ?')&&joinClub(c),300)}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');

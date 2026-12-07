@@ -62,6 +62,10 @@ Si vous envoyez les fichiers par l'interface web de GitHub, les dossiers cachés
 
 Les données des clubs sont conservées dans un Durable Object SQLite par club (créé automatiquement, aucune base à configurer). Le forfait gratuit suffit.
 
+## Mise à jour : toujours redéployer tous les fichiers
+
+Les fichiers du dossier `public/` fonctionnent ensemble (`index.html`, `epreuves.js`, `features.js`, `records.js`…). Mélanger des fichiers de versions différentes provoque des défauts d'affichage. L'onglet **Club → Version** indique si tous les fichiers sont à jour, et lequel est en retard le cas échéant. Après un déploiement, fermez complètement l'application puis rouvrez-la.
+
 ## Option B – Netlify
 
 1. Mettez le dossier dans un dépôt GitHub, puis Netlify → *Add new site* → *Import from Git* (aucun réglage), **ou** `npx netlify-cli deploy --prod` dans ce dossier.
@@ -80,3 +84,5 @@ Les données d'un club sont propres à chaque adresse. En changeant d'adresse :
 - `exemple-athletes.csv` : liste d'athlètes (Club → Importer → Athlètes).
 - `exemple-competitions.csv` : compétitions, y compris des épreuves combinées (Club → Importer → Compétitions).
 - `exemple-engagements.csv` et `exemple-engagements.txt` : engagements de 20 athlètes (compétition → Préparation → Importer des engagements).
+- `records_lcr78_depuis_pdf.json` : fichier de records du club tel que fourni (extraction du site). À charger dans **Records → Club → Charger un fichier**.
+- `records-club-lcr78-converti.json` : le même contenu déjà converti au format de l'application (411 records, dont 65 signalés « à vérifier », épreuves combinées rattachées à leurs épreuves). Même chargement.

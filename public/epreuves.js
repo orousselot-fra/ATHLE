@@ -1,6 +1,7 @@
 /* Catalogue des épreuves (France, athlètes valides) + épreuves combinées.
    Les identifiants existants (50m, hauteur, 2000mm…) sont conservés pour rester compatibles avec les données et les barèmes. */
 (() => {
+  (window.PPV = window.PPV || {}).epreuves = '2026-12-06.1';
   const E = {}, add = (id, n, t, g) => { E[id] = [n, t, g]; }, c2 = d => String(d).replace('.', ',');
   const SPRINT = 'Sprint', HAIES = 'Haies', REL = 'Relais', FOND = 'Demi-fond & fond', STEEP = 'Steeple', CROSS = 'Cross',
     ROUTE = 'Route', TRAIL = 'Trail & montagne', MARCHE = 'Marche', SAUTS = 'Sauts', LANC = 'Lancers';
@@ -42,6 +43,8 @@
   add('poids', 'Poids', 'f', LANC); add('disque', 'Disque', 'f', LANC); add('marteau', 'Marteau', 'f', LANC); add('javelot', 'Javelot', 'f', LANC);
   add('marteaul', 'Marteau lourd', 'f', LANC); add('balle', 'Lancer de balle', 'f', LANC);
 
+  const COMBG = 'Combinées'; // épreuves « en points » : records du club (masquées dans le choix des épreuves d'une compétition)
+  [['triathlon', 'Triathlon'], ['tetrathlon', 'Tétrathlon'], ['quadrathlon', 'Quadrathlon'], ['pentathlon', 'Pentathlon'], ['hexathlon', 'Hexathlon'], ['heptathlon', 'Heptathlon'], ['octathlon', 'Octathlon'], ['enneathlon', 'Ennéathlon'], ['decathlon', 'Décathlon']].forEach(([id, n]) => add(id, n, 'p', COMBG));
   Object.assign(window.EV = window.EV || {}, E);
   window.EG = [SPRINT, HAIES, REL, FOND, STEEP, CROSS, ROUTE, TRAIL, MARCHE, SAUTS, LANC];
 
@@ -55,6 +58,8 @@
     dec_h: { n: 'Décathlon H (piste)', s: 'G', evs: ['100m', 'longueur', 'poids', 'hauteur', '400m', '110mh', 'disque', 'perche', 'javelot', '1500m'] },
     dec_f: { n: 'Décathlon F (piste)', s: 'F', evs: ['100m', 'disque', 'perche', 'javelot', '400m', '100mh', 'longueur', 'poids', 'hauteur', '1500m'] }
   };
+
+  window.COMB_EID = { pen_f: 'pentathlon', pen_h: 'pentathlon', pen_hp: 'pentathlon', hep_f: 'heptathlon', hep_h: 'heptathlon', dec_h: 'decathlon', dec_f: 'decathlon' };
 
   /* Cotation World Athletics : course P=a(b-T)^c (T en s) ; saut P=a(M-b)^c (M en cm) ; lancer P=a(D-b)^c (D en m) */
   const FM = { '60m': [58.015, 11.5, 1.81], '100m': [25.4347, 18, 1.81], '200m': [5.8425, 38, 1.81], '400m': [1.53775, 82, 1.81], '1000m': [0.08713, 305.5, 1.85], '1500m': [0.03768, 480, 1.85],

@@ -1,5 +1,5 @@
 /* Piste & Podium – fonctions complémentaires (chargé avant le script principal ; tout est appelé à l'exécution) */
-(window.PPV = window.PPV || {}).features = '2026-12-06.1';
+(window.PPV = window.PPV || {}).features = '2026-12-06.2';
 let PFc = null, PFm = new Map(), SEAS = null, IMGC = null, IMGN = 'resultats', LASTB = [], LASTGS = [];
 const dlgOpen = h => { dlg.innerHTML = h; dlg.showModal(); };
 const seasonOf = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7), s = m >= 9 ? y : y - 1; return s + '-' + (s + 1); };
@@ -20,11 +20,12 @@ function pf() {
   const ba = {}, bg = {}, tc = {}; PFm = new Map();
   // Référence : records du club chargés dans l'application (par catégorie, et « toutes catégories »)
   (S.rec || []).forEach(r => { if (!r.e || r.v == null || r.s == 'X' || !EV[r.e] || EV[r.e][1] == 'p') return; const e = ev(r.e); if (r.c == 'TC') { const k = r.s + '|' + r.e; if (!(k in tc) || betterP(e, r.v, tc[k])) tc[k] = r.v; } else { const k = (CATS.indexOf(r.c) * 2 + (r.s == 'F' ? 0 : 1)) + '|' + r.e; if (!(k in bg) || betterP(e, r.v, bg[k])) bg[k] = r.v; } });
+  const rj = new Set(S.rj || []), rjk = p => 'p|' + p.c.id + '|' + p.a.id + '|' + p.e.id + '|' + p.b; // performances refusées comme records
   for (let i = 0; i < L.length;) {
     let j = i; while (j < L.length && L[j].d == L[i].d) j++;
     const B = L.slice(i, j);
-    B.forEach(p => { const ka = p.a.id + '|' + p.e.id, kg = gKey(p.a) + '|' + p.e.id; p.apr = ka in ba && betterP(p.e, p.b, ba[ka]); const kt = p.a.sexe + '|' + p.e.id; p.acr = (kg in bg && betterP(p.e, p.b, bg[kg])) || (kt in tc && betterP(p.e, p.b, tc[kt])); p.pr = !!(p.en.pr || p.apr); p.cr = !!(p.en.cr || p.acr); PFm.set(p.en, p); });
-    B.forEach(p => { const ka = p.a.id + '|' + p.e.id, kg = gKey(p.a) + '|' + p.e.id; if (!(ka in ba) || betterP(p.e, p.b, ba[ka])) ba[ka] = p.b; if (!(kg in bg) || betterP(p.e, p.b, bg[kg])) bg[kg] = p.b; const kt = p.a.sexe + '|' + p.e.id; if (kt in tc && betterP(p.e, p.b, tc[kt])) tc[kt] = p.b; });
+    B.forEach(p => { const ka = p.a.id + '|' + p.e.id, kg = gKey(p.a) + '|' + p.e.id; p.apr = ka in ba && betterP(p.e, p.b, ba[ka]); const kt = p.a.sexe + '|' + p.e.id; p.acr = (kg in bg && betterP(p.e, p.b, bg[kg])) || (kt in tc && betterP(p.e, p.b, tc[kt])); p.pr = !!(p.en.pr || p.apr); if (rj.has(rjk(p))) p.acr = false; p.cr = !!(p.en.cr || p.acr); PFm.set(p.en, p); });
+    B.forEach(p => { const ka = p.a.id + '|' + p.e.id, kg = gKey(p.a) + '|' + p.e.id; if (!(ka in ba) || betterP(p.e, p.b, ba[ka])) ba[ka] = p.b; if (!rj.has(rjk(p))) { if (!(kg in bg) || betterP(p.e, p.b, bg[kg])) bg[kg] = p.b; const kt = p.a.sexe + '|' + p.e.id; if (kt in tc && betterP(p.e, p.b, tc[kt])) tc[kt] = p.b; } });
     i = j;
   }
   return PFc = L;

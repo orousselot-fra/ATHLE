@@ -51,7 +51,7 @@ small a{color:var(--btn)}.ro .fab,.ro .ctl button,.ro .imp{display:none}textarea
 <script src="features.js"></script>
 <script src="records.js"></script>
 <script>
-(window.PPV=window.PPV||{}).index='2026-12-06.1';
+(window.PPV=window.PPV||{}).index='2026-12-06.2';
 let R={},CFG=null,OFF=0,busy=0,tm=0,late=0,st='';
 try{R=JSON.parse(localStorage.getItem('pp2'))||{}}catch(e){}try{CFG=JSON.parse(localStorage.getItem('ppcfg'))}catch(e){}
 let RO=CFG?.role=='view',S=build();
@@ -157,11 +157,11 @@ function csv(){const c=C(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';dl((c.nom||
 
 /* ---------- Enregistrements & synchronisation ---------- */
 function dcl(x){return x==null?x:JSON.parse(JSON.stringify(x))}
-function build(){PFc=null;const o={ath:[],comps:[],ev:[],rec:[]},cm={},ks=Object.keys(R).filter(k=>!R[k].d).sort();
- for(const k of ks){const [t,...p]=k.split(':'),v=dcl(R[k].v);if(t=='a')o.ath.push({id:p[0],...v});else if(t=='v')o.ev.push({id:p[0],...v});else if(t=='q')o.rec.push({id:p[0],...v});else if(t=='c'){const c={id:p[0],...v,ath:[],en:[],ac:{},tm:{},tr:{}};if(!c.combs&&c.comb)c.combs=[c.comb];delete c.comb;cm[p[0]]=c;o.comps.push(c)}}
+function build(){PFc=null;const o={ath:[],comps:[],ev:[],rec:[],rj:[]},cm={},ks=Object.keys(R).filter(k=>!R[k].d).sort();
+ for(const k of ks){const [t,...p]=k.split(':'),v=dcl(R[k].v);if(t=='a')o.ath.push({id:p[0],...v});else if(t=='v')o.ev.push({id:p[0],...v});else if(t=='q')o.rec.push({id:p[0],...v});else if(t=='j')o.rj.push(p[0]);else if(t=='c'){const c={id:p[0],...v,ath:[],en:[],ac:{},tm:{},tr:{}};if(!c.combs&&c.comb)c.combs=[c.comb];delete c.comb;cm[p[0]]=c;o.comps.push(c)}}
  for(const k of ks){const [t,...p]=k.split(':');if(t=='p'&&cm[p[0]]){cm[p[0]].ath.push(p[1]);if(typeof R[k].v=='string')cm[p[0]].ac[p[1]]=R[k].v}else if(t=='e'&&cm[p[0]])cm[p[0]].en.push({a:p[1],e:p[2],...dcl(R[k].v)});else if(t=='t'&&cm[p[0]])cm[p[0]].tm[p[1]]=R[k].v;else if(t=='k'&&cm[p[0]])cm[p[0]].tr[p[1]]=R[k].v}
  o.comps.forEach(c=>{c.ath=c.ath.filter(a=>o.ath.some(x=>x.id==a));c.en=c.en.filter(x=>c.ath.includes(x.a)&&c.evs.includes(x.e));c.en.sort((x,y)=>c.ath.indexOf(x.a)-c.ath.indexOf(y.a)||c.evs.indexOf(x.e)-c.evs.indexOf(y.e))});return o}
-function flat(){const F={};S.ath.forEach(a=>{const{id,...v}=a;F['a:'+id]=JSON.stringify(v)});S.ev.forEach(e=>{const{id,...v}=e;F['v:'+id]=JSON.stringify(v)});(S.rec||[]).forEach(r=>{const{id,...v}=r;F['q:'+id]=JSON.stringify(v)});
+function flat(){const F={};S.ath.forEach(a=>{const{id,...v}=a;F['a:'+id]=JSON.stringify(v)});S.ev.forEach(e=>{const{id,...v}=e;F['v:'+id]=JSON.stringify(v)});(S.rec||[]).forEach(r=>{const{id,...v}=r;F['q:'+id]=JSON.stringify(v)});(S.rj||[]).forEach(k=>{F['j:'+k]='1'});
  S.comps.forEach(c=>{const{id,ath,en,ac,tm,tr,...v}=c;F['c:'+id]=JSON.stringify(v);Object.entries(tr||{}).forEach(([a,k])=>{if(k>0&&ath.includes(a))F['k:'+id+':'+a]=JSON.stringify(k)});Object.entries(tm||{}).forEach(([a,t])=>{if(t&&ath.includes(a))F['t:'+id+':'+a]=JSON.stringify(t)});ath.forEach(a=>F['p:'+id+':'+a]=JSON.stringify((ac&&ac[a])||1));en.forEach(x=>{const{a,e,...r}=x;F['e:'+id+':'+a+':'+e]=JSON.stringify(r)})});return F}
 const tnow=()=>Date.now()+OFF;
 function persist(){try{localStorage.setItem('pp2',JSON.stringify(R))}catch(e){alert('Stockage plein ou indisponible')}}
@@ -203,8 +203,8 @@ function vSet(){const n=Object.values(R).filter(o=>o.u).length;
  :`<div class=card><h3>Partager avec votre club</h3><small>Plusieurs personnes voient et saisissent en même temps, chacune depuis son téléphone.</small><label>Nom du club<input id=cn2></label><button class=pri onclick="mkClub()">Créer le club</button><label>Ou rejoindre avec un code d’invitation<input id=jc placeholder="abcdef.1234567890"></label><button onclick="joinClub()">Rejoindre</button></div>`)
  +verCard()+`<div class=card><h3>Importer</h3><small>Fichier CSV (Excel : Enregistrer sous → CSV) ou texte collé.</small><div class=top><button class=imp onclick="impForm('ath')">Athlètes</button><button class=imp onclick="impForm('comp')">Compétitions</button></div></div>
  <div class=card><h3>Sauvegarde</h3><small>Copie complète au format JSON.</small><div class=top><button onclick="dl('sauvegarde-piste-podium.json',JSON.stringify(S),'application/json')">Exporter</button><button class=imp onclick="imp.click()">Importer</button><input id=imp type=file accept=.json hidden onchange="impF(this.files[0])"></div></div>
- <div class=card><button class="del imp" onclick="if(confirm('Tout effacer'+(CFG?' (pour tout le club)':'')+' ?')){S={ath:[],comps:[],ev:[],rec:S.rec||[]};save();render()}">Tout effacer</button><small>Les records du club sont conservés.</small></div>`}
-function impF(f){if(RO)return;f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!d.ath||!d.comps)throw 0;d.rec=d.rec||S.rec||[];S=d;save();render();alert('Sauvegarde importée')}catch(e){alert('Fichier invalide')}})}
+ <div class=card><button class="del imp" onclick="if(confirm('Tout effacer'+(CFG?' (pour tout le club)':'')+' ?')){S={ath:[],comps:[],ev:[],rec:S.rec||[],rj:S.rj||[]};save();render()}">Tout effacer</button><small>Les records du club sont conservés.</small></div>`}
+function impF(f){if(RO)return;f&&f.text().then(t=>{try{const d=JSON.parse(t);if(!d.ath||!d.comps)throw 0;d.rec=d.rec||S.rec||[];d.rj=d.rj||S.rj||[];S=d;save();render();alert('Sauvegarde importée')}catch(e){alert('Fichier invalide')}})}
 
 /* ---------- Import CSV ---------- */
 const nz=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -235,7 +235,7 @@ function render(){const [,v='comps',id,tab='saisie']=location.hash.slice(1).spli
  const h=v=='ath'?vAth():v=='set'?vSet():v=='fiche'?vFiche(id):v=='rec'?vRec(id||'club'):v=='comp'&&c?vComp(c,tab):vComps(),k=v=='comp'?'comps':v=='fiche'?'ath':v;
  $('app').innerHTML=h+`<nav>${[['ath','👥','Athlètes'],['comps','🏁','Compét.'],['rec','🏆','Records'],['set','☁️','Club']].map(([a,i,t])=>`<a href="#/${a}" class="${k==a?'on':''}"><b>${i}</b>${t}</a>`).join('')}</nav>`;const lk=v=='comp'&&c&&c.lock;document.body.classList.toggle('ro',RO||!!lk);if((RO&&v!='set')||lk)document.querySelectorAll('#app input,#app select').forEach(x=>x.disabled=true)}
 addEventListener('hashchange',()=>{if(!location.hash.startsWith('#join='))render();scrollTo(0,0)});
-if(!Object.keys(R).length){try{const o=JSON.parse(localStorage.getItem('pp'));if(o&&o.ath){o.rec=o.rec||[];S=o;commit()}}catch(e){}}
+if(!Object.keys(R).length){try{const o=JSON.parse(localStorage.getItem('pp'));if(o&&o.ath){o.rec=o.rec||[];o.rj=o.rj||[];S=o;commit()}}catch(e){}}
 render();if(CFG)sync();
 if(location.hash.startsWith('#join=')){const c=location.hash.slice(6);history.replaceState(null,'','#/set');render();setTimeout(()=>confirm('Rejoindre ce club ?')&&joinClub(c),300)}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');

@@ -7,7 +7,7 @@
   [['triathlon', 'Triathlon'], ['tetrathlon', 'Tétrathlon'], ['quadrathlon', 'Quadrathlon'], ['pentathlon', 'Pentathlon'], ['hexathlon', 'Hexathlon'], ['heptathlon', 'Heptathlon'], ['octathlon', 'Octathlon'], ['enneathlon', 'Ennéathlon'], ['decathlon', 'Décathlon']]
     .forEach(([id, n]) => { if (!EV[id]) EV[id] = [n, 'p', 'Combinées']; });
   if (!window.COMB_EID) window.COMB_EID = { pen_f: 'pentathlon', pen_h: 'pentathlon', pen_hp: 'pentathlon', hep_f: 'heptathlon', hep_h: 'heptathlon', dec_h: 'decathlon', dec_f: 'decathlon' };
-  (window.PPV = window.PPV || {}).records = '2026-12-06.1';
+  (window.PPV = window.PPV || {}).records = '2026-12-06.2';
 })();
 
 /* ---------- Vocabulaire ---------- */
@@ -261,10 +261,14 @@ function rParts(x) { // « 50 m H : 8"43 - Hauteur : 1 m 54 » → [{l:'50 m hai
 const rFmtIn = r => rFmt(r).replace(/ m$/, '').replace(/ pts$/, '');
 const rDateNorm = d => { d = String(d || '').trim(); let m; if ((m = d.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return m[3] + '/' + m[2] + '/' + m[1]; if ((m = d.match(/^(\d{4})$/))) return '00/00/' + m[1]; return d == '--' ? '' : d; };
 
+/* Propositions refusées : clé = la performance elle-même (compétition, athlète, épreuve, valeur) */
+const rjKeyP = p => 'p|' + p.c.id + '|' + p.a.id + '|' + p.e.id + '|' + p.b;
+const rjKeyC = b => 'k|' + b.cmp.id + '|' + b.a.id + '|' + b.id + '|' + b.tot;
+const sugKey = s => s.comb ? rjKeyC(s) : rjKeyP(s.p);
 /* Nouveaux records : performances de l'application meilleures que la référence du club */
 function recSugg() {
-  const best = {}, out = [];
-  pf().forEach(p => { const a = p.a; [[a.cat, a.sexe], ['TC', a.sexe]].forEach(([c, s]) => { const k = c + '|' + s + '|' + p.e.id, o = best[k]; if (!o || betterP(p.e, p.b, o.p.b)) best[k] = { c, s, p }; }); });
+  const best = {}, out = [], rj = new Set(S.rj || []);
+  pf().forEach(p => { if (rj.has(rjKeyP(p))) return; const a = p.a; [[a.cat, a.sexe], ['TC', a.sexe]].forEach(([c, s]) => { const k = c + '|' + s + '|' + p.e.id, o = best[k]; if (!o || betterP(p.e, p.b, o.p.b)) best[k] = { c, s, p }; }); });
   Object.values(best).forEach(b => {
     const R = rcRecs(), old = R.find(r => r.c == b.c && r.s == b.s && rEid(r) == b.p.e.id);
     if (old) { if (old.v == null || betterP(b.p.e, b.p.b, old.v)) out.push({ ...b, old }); }
@@ -274,7 +278,7 @@ function recSugg() {
 }
 /* Totaux de points des triathlons et épreuves combinées saisis dans l'application */
 function recSuggComb() {
-  const best = {}, out = [];
+  const best = {}, out = [], rj = new Set(S.rj || []);
   S.comps.forEach(c => {
     if (c.fmt != 'Combinées' && c.fmt != 'Triathlon') return;
     c.ath.forEach(aid => {
@@ -284,6 +288,7 @@ function recSuggComb() {
       const L = evl.map(eid => { const e = ev(eid), en = c.en.find(x => x.a == aid && x.e == eid); return en ? { e, b: best_(e, en) } : null; });
       if (L.some(x => !x || x.b == null)) return;
       const tot = L.reduce((s, x) => s + (ptsC(c, a, x.e, x.b) || 0), 0); if (!tot) return;
+      if (rj.has(rjKeyC({ cmp: c, a, id, tot }))) return;
       const x = L.map(y => y.e.n + ' : ' + fmt(y.e, y.b)).join(' - ');
       [[a.cat, a.sexe], ['TC', a.sexe]].forEach(([cc, ss]) => { const k = cc + '|' + ss + '|' + id, o = best[k]; if (!o || tot > o.tot) best[k] = { c: cc, s: ss, id, tot, x, a, cmp: c }; });
     });
@@ -308,15 +313,23 @@ function applySugg(i) {
   save(); re();
 }
 const suggHtml = SG => SG.length ? `<div class=card><h3>🆕 Nouveaux records détectés (${SG.length})</h3><small>Performances saisies dans l’application qui battent la référence du club.</small><table>${SG.map((s, i) => s.comb
-  ? `<tr><td>${esc(rGL(s.c, s.s))}<small>${esc(EV[s.id][0])}</small></td><td><b>${s.tot} pts</b>${s.old ? `<small>avant : ${esc(rFmt(s.old))}</small>` : ''}</td><td>${esc(nm(s.a))}<small>${dt(s.cmp.date)} · ${esc(s.cmp.lieu)}</small><small>${esc(rParts(s.x).items.map(k => k.l + ' ' + k.p).join(' · '))}</small></td><td class=imp><button onclick="applySugg(${i})">Valider</button></td></tr>`
-  : `<tr><td>${esc(rGL(s.c, s.s))}<small>${esc(s.p.e.n)}</small></td><td><b>${esc(fmt(s.p.e, s.p.b))}</b>${s.old ? `<small>avant : ${esc(rFmt(s.old))}</small>` : ''}</td><td>${esc(nm(s.p.a))}<small>${dt(s.p.d)} · ${esc(s.p.c.lieu)}</small></td><td class=imp><button onclick="applySugg(${i})">Valider</button></td></tr>`).join('')}</table><div class="top imp"><button class=pri onclick="applySugg(-1)">Tout valider</button></div></div>` : '';
+  ? `<tr><td>${esc(rGL(s.c, s.s))}<small>${esc(EV[s.id][0])}</small></td><td><b>${s.tot} pts</b>${s.old ? `<small>avant : ${esc(rFmt(s.old))}</small>` : ''}</td><td>${esc(nm(s.a))}<small>${dt(s.cmp.date)} · ${esc(s.cmp.lieu)}</small><small>${esc(rParts(s.x).items.map(k => k.l + ' ' + k.p).join(' · '))}</small></td><td class=imp>${sgBtn(i)}</td></tr>`
+  : `<tr><td>${esc(rGL(s.c, s.s))}<small>${esc(s.p.e.n)}</small></td><td><b>${esc(fmt(s.p.e, s.p.b))}</b>${s.old ? `<small>avant : ${esc(rFmt(s.old))}</small>` : ''}</td><td>${esc(nm(s.p.a))}<small>${dt(s.p.d)} · ${esc(s.p.c.lieu)}</small></td><td class=imp>${sgBtn(i)}</td></tr>`).join('')}</table><div class="top imp"><button class=pri onclick="applySugg(-1)">Tout valider</button><button onclick="rejectSugg(-1)">Tout refuser</button></div></div>` : '';
+const sgBtn = i => `<div style="display:flex;flex-direction:column;gap:6px"><button onclick="applySugg(${i})">Valider</button><button class=del style="margin:0" onclick="rejectSugg(${i})">Refuser</button></div>`;
+const rjBar = () => (S.rj || []).length ? `<div class="top imp"><button onclick="resetRj()">↺ Réafficher les propositions refusées (${S.rj.length})</button></div>` : '';
+function rejectSugg(i) {
+  if (RO) return;
+  (i < 0 ? LASTSG : [LASTSG[i]]).forEach(s => { if (!s) return; const k = sugKey(s); S.rj = S.rj || []; if (!S.rj.includes(k)) S.rj.push(k); });
+  save(); re();
+}
+function resetRj() { if (RO || !confirm('Réafficher toutes les propositions refusées ?')) return; S.rj = []; save(); re(); }
 
 function vRecClub() {
   const R = rcRecs(), nchk = R.filter(r => r.chk).length, SG = recSugg(); LASTSG = SG;
   const bar = `<div class=top><button class="pri imp" onclick="recImpForm()">📥 Charger un fichier</button><button class=imp onclick="qForm()">＋ Ajouter un record</button></div>`;
   if (!R.length) return `<div class=card><h3>Records du club</h3><small>Chargez ici vos <b>anciens records avant d’utiliser l’application</b> : ils servent de référence. Une performance qui les bat est signalée 🏆 (record du club) puis proposée comme nouveau record. Fichiers acceptés : JSON du club, export Piste & Podium, CSV. Chaque ligne reste modifiable à la main.</small></div>` + bar;
   const keep = RCF == 'chk' ? (r => r.chk) : (() => true);
-  return bar + `<div class=top><button class="${RCF == 'all' ? 'pri' : ''}" onclick="RCF='all';render()">Tous (${R.length})</button><button class="${RCF == 'chk' ? 'pri' : ''}" onclick="RCF='chk';render()">⚠ À vérifier (${nchk})</button></div>` + suggHtml(SG) + foldBar() +
+  return bar + `<div class=top><button class="${RCF == 'all' ? 'pri' : ''}" onclick="RCF='all';render()">Tous (${R.length})</button><button class="${RCF == 'chk' ? 'pri' : ''}" onclick="RCF='chk';render()">⚠ À vérifier (${nchk})</button></div>` + suggHtml(SG) + rjBar() + foldBar() +
     recSorted().map(([c, s, L]) => {
       const Lf = L.filter(keep); if (!Lf.length) return '';
       return sec('rc|' + c + s, rGL(c, s), Lf.length, `<div class="top imp"><button onclick="qGroup('${c}','${s}')">Changer de catégorie</button><button class=del onclick="qGroupDel('${c}','${s}')">Supprimer le groupe</button></div><div class=card><table>${Lf.map(r => { const P = rParts(r.x), d = P.items.map(k => esc(k.l + ' ' + k.p)).join(' · ') + (P.notes.length ? (P.items.length ? ' — ' : '') + esc(P.notes.join(' · ')) : '');

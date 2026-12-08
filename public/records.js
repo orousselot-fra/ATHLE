@@ -7,7 +7,7 @@
   [['triathlon', 'Triathlon'], ['tetrathlon', 'Tétrathlon'], ['quadrathlon', 'Quadrathlon'], ['pentathlon', 'Pentathlon'], ['hexathlon', 'Hexathlon'], ['heptathlon', 'Heptathlon'], ['octathlon', 'Octathlon'], ['enneathlon', 'Ennéathlon'], ['decathlon', 'Décathlon']]
     .forEach(([id, n]) => { if (!EV[id]) EV[id] = [n, 'p', 'Combinées']; });
   if (!window.COMB_EID) window.COMB_EID = { pen_f: 'pentathlon', pen_h: 'pentathlon', pen_hp: 'pentathlon', hep_f: 'heptathlon', hep_h: 'heptathlon', dec_h: 'decathlon', dec_f: 'decathlon' };
-  (window.PPV = window.PPV || {}).records = '2026-12-06.2';
+  (window.PPV = window.PPV || {}).records = '2026-12-06.3';
 })();
 
 /* ---------- Vocabulaire ---------- */
@@ -282,14 +282,19 @@ function recSuggComb() {
   S.comps.forEach(c => {
     if (c.fmt != 'Combinées' && c.fmt != 'Triathlon') return;
     c.ath.forEach(aid => {
-      const a = A(aid); if (!a) return; let id, evl;
+      const a = A(aid); if (!a) return; let id, evl, tri3;
       if (c.fmt == 'Combinées') { const k = (c.ac && c.ac[aid]) || dflt(c, a); if (!k || !COMB[k]) return; id = COMB_EID[k]; evl = COMB[k].evs; }
-      else { evl = c.en.filter(x => x.a == aid).map(x => x.e); if (evl.length != 3) return; id = 'triathlon'; }
-      const L = evl.map(eid => { const e = ev(eid), en = c.en.find(x => x.a == aid && x.e == eid); return en ? { e, b: best_(e, en) } : null; });
-      if (L.some(x => !x || x.b == null)) return;
-      const tot = L.reduce((s, x) => s + (ptsC(c, a, x.e, x.b) || 0), 0); if (!tot) return;
+      else { tri3 = totPts(c, a); if (tri3.n < 3) return; id = 'triathlon'; } // triathlon : 3 meilleures épreuves, NM = 1 point
+      let tot, x;
+      if (tri3) { tot = tri3.tot; x = [...tri3.used].map(en => { const e = ev(en.e); return e.n + ' : ' + (en.nm ? 'NM' : fmt(e, best_(e, en))); }).join(' - '); }
+      else {
+        const L = evl.map(eid => { const e = ev(eid), en = c.en.find(y => y.a == aid && y.e == eid); return en ? { e, b: best_(e, en) } : null; });
+        if (L.some(y => !y || y.b == null)) return;
+        tot = L.reduce((s, y) => s + (ptsC(c, a, y.e, y.b) || 0), 0);
+        x = L.map(y => y.e.n + ' : ' + fmt(y.e, y.b)).join(' - ');
+      }
+      if (!tot) return;
       if (rj.has(rjKeyC({ cmp: c, a, id, tot }))) return;
-      const x = L.map(y => y.e.n + ' : ' + fmt(y.e, y.b)).join(' - ');
       [[a.cat, a.sexe], ['TC', a.sexe]].forEach(([cc, ss]) => { const k = cc + '|' + ss + '|' + id, o = best[k]; if (!o || tot > o.tot) best[k] = { c: cc, s: ss, id, tot, x, a, cmp: c }; });
     });
   });

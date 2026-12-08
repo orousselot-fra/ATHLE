@@ -1,5 +1,5 @@
 /* Piste & Podium – fonctions complémentaires (chargé avant le script principal ; tout est appelé à l'exécution) */
-(window.PPV = window.PPV || {}).features = '2026-12-06.2';
+(window.PPV = window.PPV || {}).features = '2026-12-06.3';
 let PFc = null, PFm = new Map(), SEAS = null, IMGC = null, IMGN = 'resultats', LASTB = [], LASTGS = [];
 const dlgOpen = h => { dlg.innerHTML = h; dlg.showModal(); };
 const seasonOf = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7), s = m >= 9 ? y : y - 1; return s + '-' + (s + 1); };
@@ -101,11 +101,11 @@ const teamSel = (c, a) => `<div class=tms><span>Équipe</span><select onchange="
 function setTm(a, v) { const c = C(); if (c.lock) return; c.tm = c.tm || {}; v ? c.tm[a] = v : delete c.tm[a]; save(); }
 function teamBlock(c) {
   const T = {}; let any = false;
-  c.en.forEach(en => {
-    const a = A(en.a); if (!a) return; const t = (c.tm && c.tm[a.id]) || a.club; if (!t) return; any = true;
-    const e = ev(en.e), p = c.fmt != 'Individuel' ? (ptsC(c, a, e, best(e, en)) || 0) : (en.rk > 0 ? Math.max(0, 11 - en.rk) : 0);
-    T[t] = (T[t] || 0) + p;
+  if (c.fmt == 'Individuel') c.en.forEach(en => {
+    const a = A(en.a); if (!a || en.np) return; const t = (c.tm && c.tm[a.id]) || a.club; if (!t) return; any = true;
+    T[t] = (T[t] || 0) + (en.rk > 0 ? Math.max(0, 11 - en.rk) : 0);
   });
+  else c.ath.forEach(id => { const a = A(id); if (!a) return; const t = (c.tm && c.tm[a.id]) || a.club; if (!t) return; any = true; T[t] = (T[t] || 0) + totPts(c, a).tot; });
   if (!any) return null;
   return { g: 'Équipes & clubs', t: 'Classement par équipes / clubs' + (c.fmt == 'Individuel' ? ' (11 − place)' : ' (total des points)'), rows: Object.entries(T).sort((x, y) => y[1] - x[1]).map(([n, s], i) => ({ rk: i + 1, n, v: s + ' pts', d: '', p: null })) };
 }
@@ -129,13 +129,13 @@ function chReset() { if ((CH.acc || CH.run) && !confirm('Remettre le chrono et l
 function chTap(aid) { if (!CH.run && !CH.acc) return; CH.taps[aid] = Math.round(chMs() / 10); if (navigator.vibrate) navigator.vibrate(30); chRows(); }
 function chClr(aid) { delete CH.taps[aid]; chRows(); }
 function chRows() {
-  const L = C().en.filter(x => x.e == CH.eid).map(x => A(x.a)).filter(Boolean).sort(byName), el = document.getElementById('chL');
+  const L = C().en.filter(x => x.e == CH.eid && !x.np).map(x => A(x.a)).filter(Boolean).sort(byName), el = document.getElementById('chL');
   if (el) el.innerHTML = L.map(a => { const t = CH.taps[a.id]; return `<div class=chrow><button class="chr ${t ? 'done' : ''}" onclick="chTap('${a.id}')"><span>${esc(nm(a))}</span><b>${t ? chFmt(t * 10) : 'Arrivée'}</b></button>${t ? `<button onclick="chClr('${a.id}')" aria-label="Annuler">✕</button>` : ''}</div>`; }).join('') || '<p class=empty>Aucun athlète engagé.</p>';
 }
 function chSave() {
   const c = C(); if (c.lock) return alert('Compétition verrouillée');
   const ids = Object.keys(CH.taps); if (!ids.length) return alert('Aucune arrivée enregistrée');
-  ids.forEach(aid => { const en = EN(aid, CH.eid); if (!en) return; while (en.r.length <= CH.tgt) en.r.push({ l: LB[en.r.length] || 'Finale', v: null }); en.r[CH.tgt].v = CH.taps[aid]; });
+  ids.forEach(aid => { const en = EN(aid, CH.eid); if (!en || en.np) return; while (en.r.length <= CH.tgt) en.r.push({ l: LB[en.r.length] || 'Finale', v: null }); en.r[CH.tgt].v = CH.taps[aid]; });
   CH.taps = {}; CH.acc = 0; CH.run = false; clearInterval(CH.iv); save(); dlg.close(); re();
 }
 dlg.addEventListener('close', () => clearInterval(CH.iv));

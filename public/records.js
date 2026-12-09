@@ -7,7 +7,7 @@
   [['triathlon', 'Triathlon'], ['tetrathlon', 'Tétrathlon'], ['quadrathlon', 'Quadrathlon'], ['pentathlon', 'Pentathlon'], ['hexathlon', 'Hexathlon'], ['heptathlon', 'Heptathlon'], ['octathlon', 'Octathlon'], ['enneathlon', 'Ennéathlon'], ['decathlon', 'Décathlon']]
     .forEach(([id, n]) => { if (!EV[id]) EV[id] = [n, 'p', 'Combinées']; });
   if (!window.COMB_EID) window.COMB_EID = { pen_f: 'pentathlon', pen_h: 'pentathlon', pen_hp: 'pentathlon', hep_f: 'heptathlon', hep_h: 'heptathlon', dec_h: 'decathlon', dec_f: 'decathlon' };
-  (window.PPV = window.PPV || {}).records = '2026-12-06.3';
+  (window.PPV = window.PPV || {}).records = '2026-12-06.4';
 })();
 
 /* ---------- Vocabulaire ---------- */

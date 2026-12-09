@@ -1,5 +1,5 @@
 /* Piste & Podium – fonctions complémentaires (chargé avant le script principal ; tout est appelé à l'exécution) */
-(window.PPV = window.PPV || {}).features = '2026-12-06.3';
+(window.PPV = window.PPV || {}).features = '2026-12-06.4';
 let PFc = null, PFm = new Map(), SEAS = null, IMGC = null, IMGN = 'resultats', LASTB = [], LASTGS = [];
 const dlgOpen = h => { dlg.innerHTML = h; dlg.showModal(); };
 const seasonOf = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7), s = m >= 9 ? y : y - 1; return s + '-' + (s + 1); };
@@ -193,7 +193,11 @@ const LG = new Image(); LG.src = 'logo.png';
 function leaf(x, X, Y, W, H, r) { x.beginPath(); x.moveTo(X + r, Y); x.lineTo(X + W - 8, Y); x.quadraticCurveTo(X + W, Y, X + W, Y + 8); x.lineTo(X + W, Y + H - r); x.quadraticCurveTo(X + W, Y + H, X + W - r, Y + H); x.lineTo(X + 8, Y + H); x.quadraticCurveTo(X, Y + H, X, Y + H - 8); x.lineTo(X, Y + r); x.quadraticCurveTo(X, Y, X + r, Y); x.closePath(); }
 function fit(x, txt, w, px, wt) { let s = px; do { x.font = `${wt} ${s}px "Avenir Next","Trebuchet MS",system-ui,sans-serif`; s -= 2; } while (x.measureText(txt).width > w && s > 16); }
 async function podiumPng(B, title, sub) {
-  const W = 1080, H0 = 260, RH = 86, cards = B.map(b => ({ b, rows: b.rows.slice(0, 3) })), H = H0 + 40 + cards.reduce((s, k) => s + 140 + k.rows.length * RH, 0) + 90;
+  const W = 1080, H0 = 260, RH = 86, F = '"Avenir Next","Trebuchet MS",system-ui,sans-serif';
+  const mx = document.createElement('canvas').getContext('2d'); mx.font = '500 22px ' + F;
+  const wrapT = (t, w) => { const out = []; let cur = ''; String(t).split(' ').forEach(wd => { const n = cur ? cur + ' ' + wd : wd; if (mx.measureText(n).width > w && cur) { out.push(cur); cur = wd; } else cur = n; }); if (cur) out.push(cur); return out.slice(0, 3); };
+  const cards = B.map(b => ({ b, rows: b.rows.slice(0, 3).map(r => ({ ...r, dl: r.det ? wrapT(r.det.split(' · ').map(i => i.replace(/ /g, '\u00a0')).join(' · '), W - 72 - 168 - 24) : [] })) })), rowH = r => RH + r.dl.length * 28;
+  const H = H0 + 40 + cards.reduce((s, k) => s + 158 + k.rows.reduce((t, r) => t + rowH(r), 0), 0) + 90;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'), MED = ['#f6d661', '#cfd5de', '#e3b184'];
   x.fillStyle = '#e8f0e9'; x.fillRect(0, 0, W, H);
   x.fillStyle = '#25562a'; x.beginPath(); x.moveTo(0, 0); x.lineTo(W, 0); x.lineTo(W, H0 - 90); x.quadraticCurveTo(W, H0, W - 90, H0); x.lineTo(0, H0); x.closePath(); x.fill();
@@ -201,15 +205,18 @@ async function podiumPng(B, title, sub) {
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; fit(x, title, W - 260, 52, 800); x.fillText(title, 205, 110); fit(x, sub, W - 260, 32, 600); x.fillStyle = '#ffffffcc'; x.fillText(sub, 205, 160);
   let y = H0 + 40;
   cards.forEach(({ b, rows }) => {
-    const h = 110 + rows.length * RH; x.fillStyle = '#fff'; leaf(x, 40, y, W - 80, h, 34); x.fill();
+    const h = 128 + rows.reduce((t, r) => t + rowH(r), 0); x.fillStyle = '#fff'; leaf(x, 40, y, W - 80, h, 34); x.fill();
     x.fillStyle = '#25562a'; fit(x, b.t, W - 160, 38, 800); x.fillText(b.t, 72, y + 62);
-    rows.forEach((r, i) => {
-      const cy = y + 110 + i * RH - 20, m = r.rk > 0 && r.rk < 4 ? MED[r.rk - 1] : '#dfe8e0';
+    let oy = y + 128;
+    rows.forEach(r => {
+      const cy = oy - 20, m = r.rk > 0 && r.rk < 4 ? MED[r.rk - 1] : '#dfe8e0';
       x.fillStyle = m; x.beginPath(); x.arc(112, cy, 30, 0, 7); x.fill();
       x.fillStyle = '#14231a'; x.font = '800 30px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(r.rk || '–', 112, cy + 11); x.textAlign = 'left';
       const perf = r.v + (r.p != null ? '  ·  ' + r.p + ' p' : ''); fit(x, perf, 320, 34, 800); const pw = x.measureText(perf).width;
       x.fillText(perf, W - 72 - pw, cy + 12);
       const nm_ = r.n + (r.pr ? ' ⭐' : '') + (r.cr ? ' 🏆' : ''); fit(x, nm_, W - 72 - pw - 190, 34, 700); x.fillStyle = '#14231a'; x.fillText(nm_, 168, cy + 12);
+      x.font = '500 22px ' + F; x.fillStyle = '#5b6e60'; r.dl.forEach((ln, k) => x.fillText(ln, 168, cy + 44 + k * 28));
+      oy += rowH(r);
     });
     y += h + 30;
   });

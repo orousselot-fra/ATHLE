@@ -7,7 +7,7 @@
   [['triathlon', 'Triathlon'], ['tetrathlon', 'Tétrathlon'], ['quadrathlon', 'Quadrathlon'], ['pentathlon', 'Pentathlon'], ['hexathlon', 'Hexathlon'], ['heptathlon', 'Heptathlon'], ['octathlon', 'Octathlon'], ['enneathlon', 'Ennéathlon'], ['decathlon', 'Décathlon']]
     .forEach(([id, n]) => { if (!EV[id]) EV[id] = [n, 'p', 'Combinées']; });
   if (!window.COMB_EID) window.COMB_EID = { pen_f: 'pentathlon', pen_h: 'pentathlon', pen_hp: 'pentathlon', hep_f: 'heptathlon', hep_h: 'heptathlon', dec_h: 'decathlon', dec_f: 'decathlon' };
-  (window.PPV = window.PPV || {}).records = '2026-12-06.4';
+  (window.PPV = window.PPV || {}).records = '2026-12-06.5';
 })();
 
 /* ---------- Vocabulaire ---------- */
@@ -246,10 +246,14 @@ function parseRecFile(text) {
 let RCF = 'all', LASTSG = [];
 const rcRecs = () => S.rec || (S.rec = []);
 const recSorted = () => {
-  const g = {}; rcRecs().forEach(r => (g[rGK(r)] ??= []).push(r));
+  const g = {}; rcRecs().filter(rVisible).forEach(r => (g[rGK(r)] ??= []).push(r));
   return Object.keys(g).sort((a, b) => a - b).map(k => [g[k][0].c, g[k][0].s, g[k].sort((x, y) => (x.o ?? 1e6 + evIdx(x.e || '')) - (y.o ?? 1e6 + evIdx(y.e || '')))]);
 };
 const rEid = r => (r.e && EV[r.e]) ? r.e : refEv(r.n);
+/* « Toutes catégories » : ni lancers (engins différents selon la catégorie) ni triathlon (barèmes propres à chaque catégorie) */
+const R_THROW = /poids|disque|javelot|marteau|vortex|balle|ballonde/;
+function exTCev(e, n) { const id = (e && EV[e]) ? e : refEv(n); if (id) return EV[id][2] == 'Lancers' || id == 'triathlon'; const s = rLab(n || ''); return R_THROW.test(s) || /triathlon/.test(s); }
+const rVisible = r => !(r.c == 'TC' && exTCev(r.e, r.n));
 function rParts(x) { // « 50 m H : 8"43 - Hauteur : 1 m 54 » → [{l:'50 m haies', p:'8"43'}, …]
   const items = [], notes = [];
   String(x || '').split(/\s+\|\s+/).forEach(chunk => {
@@ -268,9 +272,9 @@ const sugKey = s => s.comb ? rjKeyC(s) : rjKeyP(s.p);
 /* Nouveaux records : performances de l'application meilleures que la référence du club */
 function recSugg() {
   const best = {}, out = [], rj = new Set(S.rj || []);
-  pf().forEach(p => { if (rj.has(rjKeyP(p))) return; const a = p.a; [[a.cat, a.sexe], ['TC', a.sexe]].forEach(([c, s]) => { const k = c + '|' + s + '|' + p.e.id, o = best[k]; if (!o || betterP(p.e, p.b, o.p.b)) best[k] = { c, s, p }; }); });
+  pf().forEach(p => { if (rj.has(rjKeyP(p))) return; const a = p.a; [[a.cat, a.sexe], ['TC', a.sexe]].forEach(([c, s]) => { if (c == 'TC' && exTCev(p.e.id, p.e.n)) return; const k = c + '|' + s + '|' + p.e.id, o = best[k]; if (!o || betterP(p.e, p.b, o.p.b)) best[k] = { c, s, p }; }); });
   Object.values(best).forEach(b => {
-    const R = rcRecs(), old = R.find(r => r.c == b.c && r.s == b.s && rEid(r) == b.p.e.id);
+    const R = rcRecs().filter(rVisible), old = R.find(r => r.c == b.c && r.s == b.s && rEid(r) == b.p.e.id);
     if (old) { if (old.v == null || betterP(b.p.e, b.p.b, old.v)) out.push({ ...b, old }); }
     else if (R.some(r => r.c == b.c && r.s == b.s)) out.push({ ...b, old: null });
   });
@@ -295,11 +299,11 @@ function recSuggComb() {
       }
       if (!tot) return;
       if (rj.has(rjKeyC({ cmp: c, a, id, tot }))) return;
-      [[a.cat, a.sexe], ['TC', a.sexe]].forEach(([cc, ss]) => { const k = cc + '|' + ss + '|' + id, o = best[k]; if (!o || tot > o.tot) best[k] = { c: cc, s: ss, id, tot, x, a, cmp: c }; });
+      [[a.cat, a.sexe], ['TC', a.sexe]].forEach(([cc, ss]) => { if (cc == 'TC' && id == 'triathlon') return; const k = cc + '|' + ss + '|' + id, o = best[k]; if (!o || tot > o.tot) best[k] = { c: cc, s: ss, id, tot, x, a, cmp: c }; });
     });
   });
   Object.values(best).forEach(b => {
-    const R = rcRecs(), old = R.find(r => r.c == b.c && r.s == b.s && rEid(r) == b.id);
+    const R = rcRecs().filter(rVisible), old = R.find(r => r.c == b.c && r.s == b.s && rEid(r) == b.id);
     if (old) { if (old.v == null || b.tot > old.v) out.push({ ...b, old, comb: 1 }); }
     else if (R.some(r => r.c == b.c && r.s == b.s)) out.push({ ...b, old: null, comb: 1 });
   });
@@ -330,14 +334,14 @@ function rejectSugg(i) {
 function resetRj() { if (RO || !confirm('Réafficher toutes les propositions refusées ?')) return; S.rj = []; save(); re(); }
 
 function vRecClub() {
-  const R = rcRecs(), nchk = R.filter(r => r.chk).length, SG = recSugg(); LASTSG = SG;
+  const R = rcRecs().filter(rVisible), nchk = R.filter(r => r.chk).length, SG = recSugg(); LASTSG = SG;
   const bar = `<div class=top><button class="pri imp" onclick="recImpForm()">📥 Charger un fichier</button><button class=imp onclick="qForm()">＋ Ajouter un record</button></div>`;
   if (!R.length) return `<div class=card><h3>Records du club</h3><small>Chargez ici vos <b>anciens records avant d’utiliser l’application</b> : ils servent de référence. Une performance qui les bat est signalée 🏆 (record du club) puis proposée comme nouveau record. Fichiers acceptés : JSON du club, export Piste & Podium, CSV. Chaque ligne reste modifiable à la main.</small></div>` + bar;
   const keep = RCF == 'chk' ? (r => r.chk) : (() => true);
   return bar + `<div class=top><button class="${RCF == 'all' ? 'pri' : ''}" onclick="RCF='all';render()">Tous (${R.length})</button><button class="${RCF == 'chk' ? 'pri' : ''}" onclick="RCF='chk';render()">⚠ À vérifier (${nchk})</button></div>` + suggHtml(SG) + rjBar() + foldBar() +
     recSorted().map(([c, s, L]) => {
       const Lf = L.filter(keep); if (!Lf.length) return '';
-      return sec('rc|' + c + s, rGL(c, s), Lf.length, `<div class="top imp"><button onclick="qGroup('${c}','${s}')">Changer de catégorie</button><button class=del onclick="qGroupDel('${c}','${s}')">Supprimer le groupe</button></div><div class=card><table>${Lf.map(r => { const P = rParts(r.x), d = P.items.map(k => esc(k.l + ' ' + k.p)).join(' · ') + (P.notes.length ? (P.items.length ? ' — ' : '') + esc(P.notes.join(' · ')) : '');
+      return sec('rc|' + c + s, rGL(c, s), Lf.length, `${c == 'TC' ? '<small>Lancers et triathlon exclus : engins et barèmes différents selon la catégorie.</small>' : ''}<div class="top imp"><button onclick="qGroup('${c}','${s}')">Changer de catégorie</button><button class=del onclick="qGroupDel('${c}','${s}')">Supprimer le groupe</button></div><div class=card><table>${Lf.map(r => { const P = rParts(r.x), d = P.items.map(k => esc(k.l + ' ' + k.p)).join(' · ') + (P.notes.length ? (P.items.length ? ' — ' : '') + esc(P.notes.join(' · ')) : '');
         return `<tr class="${r.chk ? 'chk' : ''} ${d ? 'hasd' : ''}" onclick="qForm('${r.id}')"><td>${esc(r.n)}</td><td><b>${esc(rFmt(r))}</b></td><td>${r.chk ? '⚠ ' : ''}${esc(r.a)}<small>${esc(rDate(r))}${r.l ? ' · ' + esc(r.l) : ''}</small></td></tr>` + (d ? `<tr class=cmpd onclick="qForm('${r.id}')"><td colspan=3><small>${d}</small></td></tr>` : ''); }).join('')}</table></div>`);
     }).join('') + `<div class=top><button onclick="recCsvOut()">⬇ CSV</button><button onclick="recJsonOut()">⬇ JSON</button><button onclick="print()">PDF</button></div>`;
 }
@@ -353,6 +357,7 @@ function saveQ(id) {
   const e = qe.value || null, ee = e ? ev(e) : null, txt = qp.value.trim(); let t = ee ? ee.t : null, v = null; const pp = parsePerf(txt);
   if (pp && (!ee || pp.t == ee.t)) { v = pp.v; t = pp.t; } else if (ee && txt) { const x = parse(ee, txt); if (x != null && !Number.isNaN(x)) v = x; }
   const n = ee ? ee.n : qn.value.trim(); if (!n) return alert('Choisissez une épreuve ou saisissez un intitulé.');
+  if (qc.value == 'TC' && exTCev(e, n)) return alert('Les lancers et le triathlon ne font pas partie des records « toutes catégories » (engins et barèmes différents selon la catégorie). Choisissez la catégorie concernée.');
   if (txt && v == null) alert('Performance non reconnue : elle est enregistrée telle quelle, sans comparaison automatique.');
   const rec = { c: qc.value, s: qs.value, e, n, t, v, p: txt, a: qa.value.trim(), d: rDateNorm(qd.value), l: ql.value.trim(), chk: qk.checked ? 1 : 0, x: qx.value.trim() };
   const old = id && rcRecs().find(x => x.id == id);
@@ -363,7 +368,7 @@ function delQ(id) { if (!confirm('Supprimer ce record ?')) return; S.rec = rcRec
 function qGroup(c, s) {
   modal(`<h3>Changer de catégorie</h3><small>Déplace tous les records de « ${esc(rGL(c, s))} » vers la catégorie choisie (utile si les libellés du fichier d’origine sont décalés).</small><label>Catégorie<select id=qc>${['TC', ...CATS].map(k => `<option value=${k} ${k == c ? 'selected' : ''}>${k == 'TC' ? 'Toutes catégories' : CATN[k]}</option>`).join('')}</select></label><label>Sexe<select id=qs>${[['F', 'Filles / Femmes'], ['G', 'Garçons / Hommes'], ['X', 'Mixte']].map(([v, l]) => `<option value=${v} ${v == s ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` + btns('', `qGroupApply('${c}','${s}')`));
 }
-function qGroupApply(c, s) { rcRecs().forEach(r => { if (r.c == c && r.s == s) { r.c = qc.value; r.s = qs.value; } }); save(); dlg.close(); render(); }
+function qGroupApply(c, s) { let sk = 0; rcRecs().forEach(r => { if (r.c == c && r.s == s) { if (qc.value == 'TC' && exTCev(r.e, r.n)) { sk++; return; } r.c = qc.value; r.s = qs.value; } }); save(); dlg.close(); render(); if (sk) alert(`${sk} record(s) de lancers ou de triathlon ne sont pas déplacés vers « toutes catégories ».`); }
 function qGroupDel(c, s) { const n = rcRecs().filter(r => r.c == c && r.s == s).length; if (!confirm(`Supprimer les ${n} records de « ${rGL(c, s)} » ?`)) return; S.rec = rcRecs().filter(r => !(r.c == c && r.s == s)); save(); render(); }
 
 /* Chargement d'un fichier */
@@ -373,6 +378,8 @@ function recImpForm() {
 function doRecImp() {
   let r; try { r = parseRecFile(it.value); } catch (e) { return alert(e.message); }
   if (!r.recs.length) return alert('Aucun record reconnu.' + (r.info.notes.length ? '\n' + r.info.notes.join('\n') : ''));
+  const nTC = r.recs.filter(x => !rVisible(x)).length; r.recs = r.recs.filter(rVisible);
+  if (!r.recs.length) return alert('Aucun record à charger' + (nTC ? ` (${nTC} lancers/triathlon « toutes catégories » exclus).` : '.'));
   const rep = im.value == 'rep', cur = rcRecs();
   if (rep && cur.length && !confirm(`Remplacer les ${cur.length} records actuels ?`)) return;
   const key = x => x.c + '|' + x.s + '|' + (x.e || nz(x.n)) + '|' + (x.e ? '' : nz(x.a));
@@ -380,7 +387,7 @@ function doRecImp() {
   r.recs.forEach(x => { if (have.has(key(x))) { dup++; return; } base.push({ ...x, id: uid() }); add++; });
   S.rec = base; save(); dlg.close(); render();
   const chk = r.recs.filter(x => x.chk).length, groups = new Set(r.recs.map(x => x.c + x.s)).size;
-  alert(`${add} record(s) chargé(s) dans ${groups} catégorie(s)` + (dup ? `, ${dup} déjà présent(s)` : '') + `.\n${chk} ligne(s) à vérifier (relais, épreuves combinées, lieux ou performances incertains), signalées par ⚠.` + (r.info.notes.length ? '\n' + r.info.notes.join('\n') : ''));
+  alert(`${add} record(s) chargé(s) dans ${groups} catégorie(s)` + (dup ? `, ${dup} déjà présent(s)` : '') + `.\n${chk} ligne(s) à vérifier (relais, épreuves combinées, lieux ou performances incertains), signalées par ⚠.` + (nTC ? `\n${nTC} record(s) « toutes catégories » de lancers ou de triathlon ignoré(s).` : '') + (r.info.notes.length ? '\n' + r.info.notes.join('\n') : ''));
 }
 const recCsvOut = () => { const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"'; dl('records-club.csv', '\ufeff' + ['Catégorie;Sexe;Épreuve;Performance;Athlète;Date;Lieu;À vérifier;Note', ...recSorted().flatMap(([c, s, L]) => L.map(r => [c == 'TC' ? 'Toutes catégories' : CATN[c], r.s, r.n, rFmt(r), r.a, r.d, r.l, r.chk ? 'oui' : '', r.x].map(q).join(';')))].join('\n'), 'text/csv'); };
 const recJsonOut = () => dl('records-club.json', JSON.stringify({ type: 'records-club', version: 1, date: today(), records: rcRecs().map(({ id, ...r }) => r) }, null, 1), 'application/json');

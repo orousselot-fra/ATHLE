@@ -1,5 +1,5 @@
 /* Piste & Podium – fonctions complémentaires (chargé avant le script principal ; tout est appelé à l'exécution) */
-(window.PPV = window.PPV || {}).features = '2026-12-06.4';
+(window.PPV = window.PPV || {}).features = '2026-12-06.5';
 let PFc = null, PFm = new Map(), SEAS = null, IMGC = null, IMGN = 'resultats', LASTB = [], LASTGS = [];
 const dlgOpen = h => { dlg.innerHTML = h; dlg.showModal(); };
 const seasonOf = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7), s = m >= 9 ? y : y - 1; return s + '-' + (s + 1); };
@@ -19,7 +19,7 @@ function pf() {
   L.sort((x, y) => x.d.localeCompare(y.d));
   const ba = {}, bg = {}, tc = {}; PFm = new Map();
   // Référence : records du club chargés dans l'application (par catégorie, et « toutes catégories »)
-  (S.rec || []).forEach(r => { if (!r.e || r.v == null || r.s == 'X' || !EV[r.e] || EV[r.e][1] == 'p') return; const e = ev(r.e); if (r.c == 'TC') { const k = r.s + '|' + r.e; if (!(k in tc) || betterP(e, r.v, tc[k])) tc[k] = r.v; } else { const k = (CATS.indexOf(r.c) * 2 + (r.s == 'F' ? 0 : 1)) + '|' + r.e; if (!(k in bg) || betterP(e, r.v, bg[k])) bg[k] = r.v; } });
+  (S.rec || []).forEach(r => { if (typeof rVisible == 'function' && !rVisible(r)) return; if (!r.e || r.v == null || r.s == 'X' || !EV[r.e] || EV[r.e][1] == 'p') return; const e = ev(r.e); if (r.c == 'TC') { const k = r.s + '|' + r.e; if (!(k in tc) || betterP(e, r.v, tc[k])) tc[k] = r.v; } else { const k = (CATS.indexOf(r.c) * 2 + (r.s == 'F' ? 0 : 1)) + '|' + r.e; if (!(k in bg) || betterP(e, r.v, bg[k])) bg[k] = r.v; } });
   const rj = new Set(S.rj || []), rjk = p => 'p|' + p.c.id + '|' + p.a.id + '|' + p.e.id + '|' + p.b; // performances refusées comme records
   for (let i = 0; i < L.length;) {
     let j = i; while (j < L.length && L[j].d == L[i].d) j++;
